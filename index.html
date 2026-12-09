@@ -1,0 +1,3384 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Саясаттану — Интерактивті квиз-ойын</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #ecfdf5 0%, #eef2ff 45%, #f8fafc 100%);
+            min-height: 100vh;
+        }
+        .option-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px -4px rgba(13, 148, 136, 0.16);
+        }
+        .option-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+        @keyframes pop {
+            0% { transform: scale(0.96); opacity: 0.7; }
+            50% { transform: scale(1.02); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: pop 0.25s ease-out;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-3 sm:p-6 text-slate-800">
+
+    <!-- Негізгі ойын контейнері -->
+    <div id="app" class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl shadow-teal-950/10 overflow-hidden border border-slate-100">
+        
+        <!-- Жоғарғы панель -->
+        <header class="bg-gradient-to-r from-teal-700 via-emerald-700 to-indigo-800 text-white p-5 sm:p-6 flex flex-wrap justify-between items-center gap-3">
+            <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full backdrop-blur-sm">Мухамеджанова Ж.М. • 2026–2027</span>
+                    <span id="header-badge-count" class="text-[11px] font-semibold bg-amber-400/25 text-amber-100 border border-amber-300/30 px-2.5 py-0.5 rounded-full">Барлығы 200 сұрақ</span>
+                </div>
+                <h1 class="text-lg sm:text-xl font-extrabold mt-1.5 tracking-tight">Саясаттану: Интерактивті квиз-ойын</h1>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="openAddModal()" class="text-xs sm:text-sm bg-white text-teal-800 hover:bg-teal-50 active:scale-95 transition px-3.5 py-2 rounded-xl font-bold shadow-sm flex items-center gap-1.5">
+                    <span>➕ Сұрақ қосу</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Хабарлама (Toast) -->
+        <div id="toast-box" class="hidden mx-5 mt-4 p-3.5 rounded-2xl text-sm font-medium flex items-center justify-between transition-all">
+            <span id="toast-message"></span>
+            <button type="button" onclick="hideToast()" class="ml-3 opacity-70 hover:opacity-100 font-bold text-lg leading-none">&times;</button>
+        </div>
+
+        <!-- 1. БАСТАПҚЫ МӘЗІР ЭКРАНЫ -->
+        <section id="start-screen" class="p-6 sm:p-8 text-center">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-teal-100 to-indigo-100 text-teal-700 rounded-3xl flex items-center justify-center mx-auto mb-4 text-3xl sm:text-4xl shadow-inner border border-teal-200/60">
+                🏛️
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-2">Ойынға дайынсыз ба?</h2>
+            <p class="text-slate-500 text-sm sm:text-base mb-6 max-w-lg mx-auto leading-relaxed">
+                Базада құжат реттілігі бойынша барлығы <span id="start-total-count" class="font-bold text-teal-700">200</span> сұрақ бар. Әр сұрақта <strong>A, B, C, D, E</strong> жауап нұсқалары кездейсоқ тәртіппен араластырылады!
+            </p>
+
+            <!-- 1-қадам: Бөлімді таңдау -->
+            <div class="max-w-lg mx-auto bg-slate-50 p-4 rounded-2xl border border-slate-200/80 mb-3.5 text-left">
+                <span class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">1. Сұрақтар бөлімін таңдаңыз</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="cursor-pointer col-span-2">
+                        <input type="radio" name="question-pack" value="new_101_200" checked class="peer sr-only">
+                        <div class="p-2.5 rounded-xl border-2 border-amber-300 bg-amber-50/40 peer-checked:border-teal-600 peer-checked:bg-teal-50/70 transition flex items-center justify-between">
+                            <div class="font-bold text-xs sm:text-sm text-slate-800">✨ Жаңа (101–200)</div>
+                            <div class="text-[11px] font-semibold text-teal-700">18–36 беттер (100 сұрақ)</div>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer col-span-2">
+                        <input type="radio" name="question-pack" value="all" class="peer sr-only">
+                        <div class="p-2.5 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-teal-600 peer-checked:bg-teal-50/50 transition flex items-center justify-between">
+                            <div id="pack-all-title" class="font-bold text-xs sm:text-sm text-slate-800">📚 Барлығы (1–200)</div>
+                            <div class="text-[11px] font-semibold text-indigo-700">Толық құжат жинағы</div>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="question-pack" value="range_1_50" class="peer sr-only">
+                        <div class="p-2.5 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-teal-600 peer-checked:bg-teal-50/50 transition">
+                            <div class="font-bold text-xs sm:text-sm text-slate-800">1–50</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">1–9 беттер</div>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="question-pack" value="range_51_100" class="peer sr-only">
+                        <div class="p-2.5 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-teal-600 peer-checked:bg-teal-50/50 transition">
+                            <div class="font-bold text-xs sm:text-sm text-slate-800">51–100</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">9–17 беттер</div>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="question-pack" value="range_101_150" class="peer sr-only">
+                        <div class="p-2.5 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-teal-600 peer-checked:bg-teal-50/50 transition">
+                            <div class="font-bold text-xs sm:text-sm text-slate-800">101–150</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">18–26 беттер</div>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="question-pack" value="range_151_200" class="peer sr-only">
+                        <div class="p-2.5 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-teal-600 peer-checked:bg-teal-50/50 transition">
+                            <div class="font-bold text-xs sm:text-sm text-slate-800">151–200</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">27–36 беттер</div>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="question-pack" value="random15" class="peer sr-only">
+                        <div class="p-2.5 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-indigo-600 peer-checked:bg-indigo-50/50 transition">
+                            <div class="font-bold text-xs sm:text-sm text-slate-800">🎲 Кездейсоқ 15</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">Жылдам тексеру</div>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="question-pack" value="random30" class="peer sr-only">
+                        <div class="p-2.5 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-indigo-600 peer-checked:bg-indigo-50/50 transition">
+                            <div class="font-bold text-xs sm:text-sm text-slate-800">🎲 Кездейсоқ 30</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">Кеңейтілген микс</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 2-қадам: Ойын режимі -->
+            <div class="max-w-lg mx-auto bg-slate-50 p-4 rounded-2xl border border-slate-200/80 mb-3.5 text-left">
+                <span class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">2. Ойын режимін таңдаңыз</span>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="game-mode" value="lives" checked class="peer sr-only">
+                        <div class="p-3 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-teal-600 peer-checked:bg-teal-50/50 transition">
+                            <div class="font-bold text-xs sm:text-sm text-slate-800">Тірі қалу (3 ❤️)</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">3 қатеге дейін мүмкіндік</div>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="game-mode" value="training" class="peer sr-only">
+                        <div class="p-3 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-teal-600 peer-checked:bg-teal-50/50 transition">
+                            <div class="font-bold text-xs sm:text-sm text-slate-800">Жаттығу (шексіз)</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">Шексіз өмір, еркін оқу</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 3-қадам: Сұрақтардың реті -->
+            <div class="max-w-lg mx-auto bg-slate-50 p-4 rounded-2xl border border-slate-200/80 mb-6 text-left">
+                <span class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">3. Сұрақтардың берілу реті</span>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="question-order" value="sequential" checked class="peer sr-only">
+                        <div class="p-3 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-indigo-600 peer-checked:bg-indigo-50/50 transition">
+                            <div class="font-bold text-xs sm:text-sm text-slate-800">Ретімен (№ 1 → 200)</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">Құжат ретімен жүреді</div>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="question-order" value="shuffled" class="peer sr-only">
+                        <div class="p-3 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-indigo-600 peer-checked:bg-indigo-50/50 transition">
+                            <div class="font-bold text-xs sm:text-sm text-slate-800">Сұрақтарды араластыру</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">Кездейсоқ ретпен</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Бастау батырмасы -->
+            <div class="max-w-lg mx-auto">
+                <button type="button" onclick="startGame()" class="w-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-extrabold py-4 px-6 rounded-2xl shadow-lg shadow-teal-600/25 transition transform active:scale-95 flex items-center justify-center gap-2 text-base">
+                    <span>▶ Ойынды бастау</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. ОЙЫН ЭКРАНЫ -->
+        <section id="quiz-screen" class="hidden p-5 sm:p-8">
+            <!-- Жоғарғы күй панелі -->
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">
+                        Сұрақ № <span id="current-num" class="text-slate-900">1</span> / <span id="total-num">100</span>
+                    </span>
+                    <button type="button" onclick="restartCurrentRound()" title="Қайта араластырып бастау" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-100 text-slate-600 hover:text-teal-800 transition">
+                        🔀 Араластыру
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-2.5">
+                    <!-- Өмір саны -->
+                    <div id="lives-display" class="flex items-center gap-0.5 text-sm sm:text-base bg-rose-50 px-2.5 py-0.5 rounded-lg border border-rose-100" title="Қалған өмірлер">
+                        ❤️❤️❤️
+                    </div>
+                    <!-- Қатарынан дұрыс жауаптар -->
+                    <div id="streak-badge" class="hidden items-center gap-1 text-xs sm:text-sm font-bold text-amber-800 bg-amber-100/90 border border-amber-200 px-2.5 py-1 rounded-lg animate-pop">
+                        <span>Қатарынан: 🔥</span><span id="streak-count">0</span>
+                    </div>
+                    <!-- Ұпай -->
+                    <div class="text-xs sm:text-sm font-extrabold text-teal-800 bg-teal-50 border border-teal-200/80 px-3 py-1 rounded-lg">
+                        Ұпай: <span id="score">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Прогресс жолағы -->
+            <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mb-5">
+                <div id="progress-bar" class="bg-gradient-to-r from-teal-500 via-emerald-500 to-indigo-500 h-full transition-all duration-300 rounded-full" style="width: 0%"></div>
+            </div>
+
+            <!-- Сұрақ карточкасы -->
+            <div class="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-4 sm:p-5 mb-5">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span id="doc-question-num" class="inline-flex items-center text-[11px] font-bold text-indigo-700 bg-indigo-100/80 px-2.5 py-0.5 rounded-md">
+                        Құжаттағы № 1 / 200
+                    </span>
+                    <span class="text-[11px] font-medium text-slate-400">Пернелер: A–E немесе 1–5</span>
+                </div>
+                <h3 id="question-text" class="text-base sm:text-lg font-bold text-slate-800 leading-snug">
+                    Сұрақ жүктелуде...
+                </h3>
+            </div>
+
+            <!-- Жауап нұсқалары (A, B, C, D, E) -->
+            <div id="options-container" class="space-y-2.5">
+                <!-- Динамикалық түрде толтырылады -->
+            </div>
+
+            <!-- Түсіндірме және кері байланыс -->
+            <div id="feedback-box" class="hidden mt-5 p-4 rounded-2xl border text-sm animate-pop">
+                <div class="flex items-start gap-2.5">
+                    <span id="feedback-icon" class="text-lg leading-none mt-0.5">💡</span>
+                    <div>
+                        <p id="feedback-title" class="font-bold text-sm sm:text-base mb-1"></p>
+                        <p id="feedback-text" class="text-slate-700 leading-relaxed text-xs sm:text-sm"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Төменгі навигация -->
+            <div class="mt-6 pt-4 border-t border-slate-100 flex justify-between items-center gap-3">
+                <button type="button" onclick="quitToMenu()" class="text-xs sm:text-sm font-semibold text-slate-400 hover:text-slate-700 transition py-2 px-3 rounded-xl hover:bg-slate-50">
+                    ← Басты мәзір
+                </button>
+                <button type="button" id="next-btn" onclick="nextQuestion()" class="hidden bg-slate-900 hover:bg-teal-700 text-white font-bold py-3 px-6 rounded-xl shadow-md transition flex items-center gap-2 ml-auto">
+                    <span id="next-btn-label">Келесі сұрақ →</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 3. НӘТИЖЕЛЕР ЭКРАНЫ -->
+        <section id="result-screen" class="hidden p-6 sm:p-8">
+            <div class="text-center">
+                <div id="result-emoji" class="text-5xl sm:text-6xl mb-3">🏆</div>
+                <span id="result-rank-badge" class="inline-block text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200 mb-2">
+                    Саясаттану білгірі
+                </span>
+                <h2 id="result-heading" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-1.5">Тест аяқталды!</h2>
+                <p id="result-message" class="text-slate-500 text-sm sm:text-base mb-6">Тамаша нәтиже!</p>
+                
+                <!-- Статистика карточкалары -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 max-w-lg mx-auto mb-6">
+                    <div class="bg-teal-50/80 p-3.5 rounded-2xl border border-teal-100">
+                        <div class="text-xl sm:text-2xl font-extrabold text-teal-700" id="final-score">0</div>
+                        <div class="text-[11px] font-semibold text-teal-800/70 uppercase mt-0.5">Ұпай</div>
+                    </div>
+                    <div class="bg-emerald-50/80 p-3.5 rounded-2xl border border-emerald-100">
+                        <div class="text-xl sm:text-2xl font-extrabold text-emerald-600" id="final-correct">0/100</div>
+                        <div class="text-[11px] font-semibold text-emerald-800/70 uppercase mt-0.5">Дұрыс</div>
+                    </div>
+                    <div class="bg-indigo-50/80 p-3.5 rounded-2xl border border-indigo-100">
+                        <div class="text-xl sm:text-2xl font-extrabold text-indigo-600" id="final-percent">0%</div>
+                        <div class="text-[11px] font-semibold text-indigo-800/70 uppercase mt-0.5">Дәлдік</div>
+                    </div>
+                    <div class="bg-amber-50/80 p-3.5 rounded-2xl border border-amber-100">
+                        <div class="text-xl sm:text-2xl font-extrabold text-amber-600" id="final-streak">0</div>
+                        <div class="text-[11px] font-semibold text-amber-800/70 uppercase mt-0.5">Макс. серия</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Қателермен жұмыс -->
+            <div id="mistakes-section" class="hidden mb-6 text-left">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-1.5">
+                        <span>🔍 Қателермен жұмыс</span>
+                        <span id="mistakes-count-badge" class="text-xs bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-bold">0</span>
+                    </h3>
+                </div>
+                <div id="mistakes-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                    <!-- Қате сұрақтар тізімі -->
+                </div>
+            </div>
+
+            <!-- Әрекет батырмалары -->
+            <div class="flex flex-col sm:flex-row justify-center gap-2.5 pt-2">
+                <button type="button" id="retry-mistakes-btn" onclick="startMistakesRetry()" class="hidden bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-5 rounded-xl shadow-lg shadow-rose-600/20 transition flex items-center justify-center gap-1.5">
+                    <span>🔍 Қателермен жұмыс (Қайта тапсыру)</span>
+                </button>
+                <button type="button" onclick="startGame()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-5 rounded-xl shadow-lg shadow-teal-600/20 transition flex items-center justify-center gap-1.5">
+                    <span>🔄 Қайта ойнау</span>
+                </button>
+                <button type="button" onclick="quitToMenu()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-5 rounded-xl transition flex items-center justify-center gap-1.5">
+                    <span>🏠 Басты мәзір</span>
+                </button>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- ЖАҢА СҰРАҚТАР ҚОСУ МОДАЛДЫ ТЕРЕЗЕСІ -->
+    <div id="add-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-7 shadow-2xl max-h-[92vh] flex flex-col">
+            <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+                <div>
+                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-800">Ойынға жаңа сұрақтар қосу</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Қосылған сұрақтар браузер жадында сақталады</p>
+                </div>
+                <button type="button" onclick="closeAddModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-lg">&times;</button>
+            </div>
+
+            <!-- Қойындылар -->
+            <div class="flex gap-2 my-4 bg-slate-100 p-1 rounded-xl">
+                <button type="button" id="tab-parser-btn" onclick="switchModalTab('parser')" class="flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white text-teal-800 shadow-sm transition">
+                    📄 Құжаттан көшіріп қою
+                </button>
+                <button type="button" id="tab-manual-btn" onclick="switchModalTab('manual')" class="flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-800 transition">
+                    ✍️ Бір сұрақты қолмен енгізу
+                </button>
+            </div>
+
+            <!-- 1-қойынды: <question> және <variant> тегтері арқылы жаппай қосу -->
+            <div id="modal-tab-parser" class="overflow-y-auto space-y-3 pr-1">
+                <div class="bg-teal-50/80 border border-teal-100 rounded-xl p-3 text-xs text-teal-950 leading-relaxed">
+                    Құжаттағы <code>&lt;question&gt;</code> және <code>&lt;variant&gt;</code> тегтері бар мәтінді осында қойыңыз. Әр сұрақтағы бірінші <code>&lt;variant&gt;</code> автоматты түрде дұрыс жауап ретінде белгіленеді және ойында араластырылады!
+                </div>
+                <textarea id="bulk-parse-input" rows="7" class="w-full border border-slate-200 rounded-2xl p-3 text-xs sm:text-sm font-mono focus:ring-2 focus:ring-teal-500 outline-none" placeholder="<question> Саясаттану дегеніміз:&#10;<variant> Саясат туралы ғылым&#10;<variant> Табиғат туралы ғылым&#10;<variant> Тіл туралы ғылым&#10;<variant> Есеп туралы ғылым&#10;<variant> Тарих туралы ғылым"></textarea>
+                
+                <div class="flex flex-wrap justify-between items-center gap-2 pt-2">
+                    <button type="button" onclick="resetCustomQuestions()" class="text-xs text-rose-600 hover:underline font-semibold">
+                        Қосылғандарды өшіру (бастапқы 200-ді қалдыру)
+                    </button>
+                    <div class="flex gap-2 ml-auto">
+                        <button type="button" onclick="closeAddModal()" class="px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Болдырмау</button>
+                        <button type="button" onclick="handleBulkParse()" class="px-5 py-2.5 text-xs sm:text-sm font-bold bg-teal-600 hover:bg-teal-700 text-white rounded-xl shadow-md">
+                            Тану және қосу
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2-қойынды: Бір сұрақты қолмен қосу -->
+            <form id="modal-tab-manual" onsubmit="handleManualAdd(event)" class="hidden overflow-y-auto space-y-3 pr-1">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Сұрақ мәтіні</label>
+                    <textarea id="new-q-text" required rows="2" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-teal-500 outline-none" placeholder="Сұрақты жазыңыз..."></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-emerald-700 mb-1">1. Дұрыс жауап нұсқасы (ойында орны ауыстырылады)</label>
+                    <input id="new-opt-0" type="text" required class="w-full border border-emerald-300 bg-emerald-50/40 rounded-xl p-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Дұрыс жауап">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">2. Қате нұсқа</label>
+                        <input id="new-opt-1" type="text" required class="w-full border border-slate-200 rounded-xl p-2 text-sm outline-none focus:border-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">3. Қате нұсқа</label>
+                        <input id="new-opt-2" type="text" required class="w-full border border-slate-200 rounded-xl p-2 text-sm outline-none focus:border-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">4. Қате нұсқа</label>
+                        <input id="new-opt-3" type="text" required class="w-full border border-slate-200 rounded-xl p-2 text-sm outline-none focus:border-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">5. Қате нұсқа</label>
+                        <input id="new-opt-4" type="text" required class="w-full border border-slate-200 rounded-xl p-2 text-sm outline-none focus:border-teal-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Түсіндірме (міндетті емес)</label>
+                    <input id="new-q-exp" type="text" class="w-full border border-slate-200 rounded-xl p-2 text-sm outline-none focus:border-teal-500" placeholder="Қысқаша түсіндірме...">
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeAddModal()" class="px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Болдырмау</button>
+                    <button type="submit" class="px-5 py-2.5 text-xs sm:text-sm font-bold bg-teal-600 hover:bg-teal-700 text-white rounded-xl shadow-md">Сұрақты сақтау</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Safari жеке режимі мен ендірілген терезелер үшін қауіпсіз жад қабаты
+        const memoryStorage = {};
+        function safeGetStorage(key) {
+            try {
+                return window.localStorage.getItem(key);
+            } catch (e) {
+                return memoryStorage[key] || null;
+            }
+        }
+        function safeSetStorage(key, val) {
+            try {
+                window.localStorage.setItem(key, val);
+            } catch (e) {
+                memoryStorage[key] = val;
+            }
+        }
+        function safeRemoveStorage(key) {
+            try {
+                window.localStorage.removeItem(key);
+            } catch (e) {
+                delete memoryStorage[key];
+            }
+        }
+
+        // «Саясаттану Мухамеджанова Ж.М. 2026-2027.doc» құжатының 1–17 беттеріндегі алғашқы 100 сұрақ
+        const BASE_QUESTIONS = [
+            {
+                id: 1,
+                question: "Қай ғасырда саясаттану пән ретінде қалыптасты?",
+                options: [
+                    "XIX ғасырдың екінші жартысында",
+                    "XX ғасырдың бірінші жартысында",
+                    "XIV ғасырдың бас кезінде",
+                    "XVIII ғасырда",
+                    "XV ғасырдың аяғында"
+                ],
+                explanation: "Саясаттану дербес академиялық ғылым және оқу пәні ретінде XIX ғасырдың екінші жартысында (1857 жылы АҚШ-та) қалыптасты."
+            },
+            {
+                id: 2,
+                question: "Сократтың дана ізбасарларының бірін ата:",
+                options: [
+                    "Платон",
+                    "Демокрит",
+                    "Аристотель",
+                    "Цицерон",
+                    "Конфуций"
+                ],
+                explanation: "Платон — ежелгі грек философы Сократтың ең әйгілі шәкірті әрі ізбасары, «Мемлекет» еңбегінің авторы."
+            },
+            {
+                id: 3,
+                question: "Саясаттану дегеніміз:",
+                options: [
+                    "Саясат туралы, саясаттың адам және қоғам арасындағы қарым-қатынастары туралы жинақталған ғылым;",
+                    "Әрбір адамның көзқарастарын зерттеп, оған түсініктеме беретін ғылым",
+                    "Адамның мінез-құлқын зерттейтін ғылым",
+                    "Саяси партиялар туралы ғылым",
+                    "Элиталардың түрлерін, қызметтерін зерттейтін ғылым"
+                ],
+                explanation: "Саясаттану — саясат, саяси билік, саяси жүйелер мен саяси қатынастардың заңдылықтарын зерттейтін біртұтас ғылым."
+            },
+            {
+                id: 4,
+                question: "Қай жылы АҚШ-тың Колумбия колледжінде профессор Фрэнсис Либер «Тарих және саяси ғылым» деген кафедраны ашты?",
+                options: [
+                    "1857 жылы",
+                    "1865 жылы",
+                    "1901 жылы",
+                    "1890 жылы",
+                    "1765 жылы"
+                ],
+                explanation: "1857 жылы АҚШ-тың Колумбия колледжінде Ф. Либер алғашқы саяси ғылым кафедрасын ашты."
+            },
+            {
+                id: 5,
+                question: "Капитализм уақытында саясаттану теорияларын негіздеген ғалымдарды ата:",
+                options: [
+                    "Томас Джефферсон, Томас Пейн",
+                    "Платон, Аристотель",
+                    "Конфуций",
+                    "Фома Аквинский",
+                    "Н.Макиавелли, А.Августин"
+                ],
+                explanation: "Томас Джефферсон мен Томас Пейн жаңа заман мен капитализм дәуіріндегі демократиялық және саяси теорияларды негіздеді."
+            },
+            {
+                id: 6,
+                question: "Байлықтың билігін Платон қалай атады?",
+                options: [
+                    "Плутократия",
+                    "Демократия",
+                    "Теократия",
+                    "Олигархия",
+                    "Охлократия"
+                ],
+                explanation: "Плутократия (грек. plutos — байлық, kratos — билік) — бай адамдардың үстемдігіне негізделген билік түрі."
+            },
+            {
+                id: 7,
+                question: "Орта ғасырдағы шығыс ойшылдарын ата:",
+                options: [
+                    "Әлішер Науаи, Ибн Сина, Омар Хайям",
+                    "Сократ, Платон",
+                    "Лукреций, Цицерон",
+                    "Лао-Цзы, Сиддхартха",
+                    "Демокрит, Конфуций"
+                ],
+                explanation: "Әлішер Науаи, Ибн Сина және Омар Хайям — ортағасырлық Шығыстың көрнекті ойшылдары."
+            },
+            {
+                id: 8,
+                question: "Орта ғасырда христиан дініне көп еңбек сіңірген саяси ойшылды ата?",
+                options: [
+                    "А.Августин",
+                    "Демокрит",
+                    "Платон",
+                    "Сократ",
+                    "Ф.Аквинский"
+                ],
+                explanation: "Аврелий Августин (Әулие Августин) орта ғасырдағы христиандық саяси ілімнің негізін қалаушылардың бірі."
+            },
+            {
+                id: 9,
+                question: "“Патша”, “Тит Ливийдің бірінші он күндігі жөнінде ойлар”, “Флоренцияның тарихы” шығармаларының авторы?",
+                options: [
+                    "Никколо Макиавелли",
+                    "Аврелий Августин",
+                    "Томас Джефферсон",
+                    "Фома Аквинский",
+                    "Иммануэль Кант"
+                ],
+                explanation: "Бұл әйгілі саяси-тарихи еңбектердің авторы — Қайта өрлеу дәуірінің ойшылы Никколо Макиавелли."
+            },
+            {
+                id: 10,
+                question: "“Құдай қаласы туралы” деген еңбектің авторы кім?",
+                options: [
+                    "А.Августин",
+                    "Гегель",
+                    "Демокрит",
+                    "Ж.Ж.Руссо",
+                    "Ш.Л.Монтескье"
+                ],
+                explanation: "«Құдай қаласы туралы» (De Civitate Dei) трактатын Аврелий Августин жазған."
+            },
+            {
+                id: 11,
+                question: "Америка халқының демократия жолында азаттық күресі кімнің атымен байланысты?",
+                options: [
+                    "Томас Джефферсон",
+                    "Аврелий Августин",
+                    "Фома Аквинский",
+                    "Никколо Макиавелли",
+                    "Иммануэль Кант"
+                ],
+                explanation: "Томас Джефферсон — АҚШ Тәуелсіздік Декларациясының авторы және америкалық демократияның көрнекті қайраткері."
+            },
+            {
+                id: 12,
+                question: "Кезінде “екінші Аристотель” деп кімді атаған?",
+                options: [
+                    "Әбу Насыр әл-Фараби",
+                    "Жүсіп Баласағұни",
+                    "Қожа Ахмет Яссауи",
+                    "Шоқан Уәлиханов",
+                    "Ыбырай Алтынсарин"
+                ],
+                explanation: "Әбу Насыр әл-Фараби Аристотель еңбектеріне терең түсіндірме жазғаны үшін әлемде «Екінші ұстаз» («Екінші Аристотель») атанған."
+            },
+            {
+                id: 13,
+                question: "“Мақсат әдіс, тәсілді ақтайды” деген қағида кейін қандай атпен тарап кетті?",
+                options: [
+                    "“Макиавеллизм”",
+                    "Аристократия",
+                    "“Конфуцианство”",
+                    "Олигархия",
+                    "Охлократия"
+                ],
+                explanation: "Саяси мақсатқа жету жолында кез келген құралды ақтау тәсілі Н. Макиавеллидің есімімен «макиавеллизм» деп аталды."
+            },
+            {
+                id: 14,
+                question: "Италия философы, доминикан монахы Томмазо Кампанелланың (1568-1639жж) саяси идеялары баяндалған кітабын ата:",
+                options: [
+                    "\"Күн қаласы\"",
+                    "“Өмірлік бейбітшілікке”",
+                    "“Тәуелсіздік Декларациясы”",
+                    "“Құдатғу білік”",
+                    "“Афиналық полития”"
+                ],
+                explanation: "Томмазо Кампанелланың утопиялық-саяси көзқарастары баяндалған әйгілі еңбегі — «Күн қаласы»."
+            },
+            {
+                id: 15,
+                question: "Саясаттану ғылымының халықаралық мәртебе алып, толық қалыптасуына қандай ұйым үлес қосты?",
+                options: [
+                    "ЮНЕСКО",
+                    "НАТО",
+                    "БҰҰ",
+                    "ОПЕК",
+                    "ЕЫҰ"
+                ],
+                explanation: "1948 жылы ЮНЕСКО-ның бастамасымен саясаттанудың пәндік өрісі мен халықаралық мәртебесі бекітілді."
+            },
+            {
+                id: 16,
+                question: "Платон адамдарды үлкен үш топқа бөлген, соларды ата:",
+                options: [
+                    "әкімдер, қорғаушылар, өндірушілер",
+                    "патша, әскер, құлдар",
+                    "байлар, орта тап, кедейлер",
+                    "басқарушылар, құлдар, балалар",
+                    "монарх, уәзір, құлдар"
+                ],
+                explanation: "Платонның мінсіз мемлекетінде қоғам үш топтан тұрады: әкімдер (философтар), қорғаушылар (жауынгерлер) және өндірушілер."
+            },
+            {
+                id: 17,
+                question: "Жеке адамдар мен топтардың іс-әрекетін, белгілі бір саяси жағдайларда адамдардың өздерін өздері қалай ұстауын талдауға негізделетін әдісті ата:",
+                options: [
+                    "бихевиористік",
+                    "аксеологиялық",
+                    "реттеушілік",
+                    "гносеологиялық",
+                    "басқару"
+                ],
+                explanation: "Бихевиористік әдіс (ағылш. behavior — мінез-құлық) саяси субъектілердің нақты іс-әрекеті мен мінез-құлқын эмпирикалық зерттейді."
+            },
+            {
+                id: 18,
+                question: "“Софист”, “Парменид”, “Заңдар”, “Мемлекет” еңбектері қай ойшылдың еңбектері:",
+                options: [
+                    "Платон",
+                    "Аристотель",
+                    "Демокрит",
+                    "Сократ",
+                    "Цицерон"
+                ],
+                explanation: "Бұл философиялық және саяси диалогтардың барлығы ежелгі грек ойшылы Платонға тиесілі."
+            },
+            {
+                id: 19,
+                question: "Платон мемлекеттік құрылысты 5 түрге бөлді. Соның ішінде ең жақсысына қайсысын жатқызады?",
+                options: [
+                    "аристократиялық",
+                    "тимократиялық",
+                    "олигархия",
+                    "тирания",
+                    "демократия"
+                ],
+                explanation: "Платон ақылды әрі әділетті таңдаулылар басқаратын аристократиялық құрылысты ең жетілген түрі деп санады."
+            },
+            {
+                id: 20,
+                question: "Аристотель мемлекеттің бұрыс түріне қандай түрлерін жатқызды?",
+                options: [
+                    "тирания, олигархия, демократия",
+                    "олигархия, охлократия, тирания",
+                    "олигархия, охлократия, аристократиялық",
+                    "тимократиялық, аристократиялық, тирания",
+                    "аристократиялық, тирания"
+                ],
+                explanation: "Аристотель мемлекеттің дұрыс түрлеріне (монархия, аристократия, полития) қарсы бұрыс түрлері ретінде тирания, олигархия және демократияны атады."
+            },
+            {
+                id: 21,
+                question: "Қандай саяси ойшыл мемлекеттік құрылым түрі оны басқарушының “мінезі мен еркіне» байланысты болады деп түсіндірді?",
+                options: [
+                    "Цицерон",
+                    "Аристотель",
+                    "Платон",
+                    "Демокрит",
+                    "Макиавелли"
+                ],
+                explanation: "Ежелгі Рим ойшылы Марк Туллий Цицерон мемлекеттік құрылымның сипатын билеушінің мінезі мен еркімен байланыстырды."
+            },
+            {
+                id: 22,
+                question: "“Солидаризм” ілімінің негізін салушы?",
+                options: [
+                    "Л.Дюги",
+                    "В.Парето",
+                    "М.Вебер",
+                    "Гегель",
+                    "Г.Моска"
+                ],
+                explanation: "Француз заңгері әрі саясаттанушысы Леон Дюги қоғамдық ынтымақтастыққа негізделген «солидаризм» ілімін дамытты."
+            },
+            {
+                id: 23,
+                question: "Шығыстың қай ойшылы адамдардың басқа жан-жануарлардан ерекшелігі - ол билік үшін күреседі деген?",
+                options: [
+                    "Ибн Халдун",
+                    "Низами",
+                    "Әл-Фараби",
+                    "М.Қашғари",
+                    "Ж.Баласағұн"
+                ],
+                explanation: "Араб ойшылы Ибн Халдун билікке ұмтылу мен үстемдік үшін күресті адамзат қоғамының басты ерекшелігі ретінде сипаттады."
+            },
+            {
+                id: 24,
+                question: "Билікті белгілі бір құралдарды, амалдарды пайдалану, қолдану мүмкіндігі деп білетін анықтама түрі?",
+                options: [
+                    "инструменталистік",
+                    "конфликтілік",
+                    "бихевиористік",
+                    "телеологиялық",
+                    "басқару"
+                ],
+                explanation: "Инструменталистік тұжырымдама билікті белгілі бір құралдар мен тәсілдерді қолдану мүмкіндігі ретінде түсіндіреді."
+            },
+            {
+                id: 25,
+                question: "Билікті заң шығарушы, атқарушы және сот билігі деп жіктейтін теорияның авторы?",
+                options: [
+                    "Д.Локк пен Ш.Л.Монтескье",
+                    "Т.Пейн мен Т.Джефферсон",
+                    "Т.Гоббс пен Макиавелли",
+                    "К.Маркс пен Ф.Энгельс",
+                    "Ленин"
+                ],
+                explanation: "Биліктің үш тармаққа бөліну теориясын Джон Локк пен Шарль Луи Монтескье негіздеді."
+            },
+            {
+                id: 26,
+                question: "Қарама-қарсы күштердің, партиялардың, көзқарастардың, мақсат-мүдделердің бір-біріне қайшы келуі?",
+                options: [
+                    "Конфликт",
+                    "Коррупция",
+                    "Фашизм",
+                    "Монархия",
+                    "Оккупация"
+                ],
+                explanation: "Саяси конфликт (қақтығыс) — мүдделер мен көзқарастардың қарама-қайшы келуі мен күресі."
+            },
+            {
+                id: 27,
+                question: "“Харизма” деген сөз қандай мағына береді?",
+                options: [
+                    "Жеке басқа табыну",
+                    "Топқа табыну",
+                    "Әйелге табыну",
+                    "Дәстүрге табыну",
+                    "Әскерге табыну"
+                ],
+                explanation: "Бұл тест сұрағында харизма көшбасшының ерекше қасиетіне сену және жеке басқа табыну мағынасында берілген."
+            },
+            {
+                id: 28,
+                question: "Демократия қай ғасырда пайда болды?",
+                options: [
+                    "Б.з.б. V ғасыр",
+                    "Б.з.б. VII ғасыр",
+                    "Б.з.б. I ғасыр",
+                    "Б.з.б. III ғасыр",
+                    "Б.з.б. IV ғасыр"
+                ],
+                explanation: "Демократия алғаш рет б.з.б. V ғасырда Ежелгі Афинада қалыптасты."
+            },
+            {
+                id: 29,
+                question: "Демократияның классикалық теориясының өзіндік ерекшеліктері бар, адамдар тең бәрі де саяси шешімдерді қабылдауға қатысуы керек деген тезиске байланысты, Ж.Ж.Руссо бұл мәселені қай еңбегінде жан-жақты қарастырылған?",
+                options: [
+                    "“Қоғамдық келісім”",
+                    "“Қоғамның саяси жүйесі”",
+                    "“Демократия”",
+                    "“Демократия алғышарттары”",
+                    "“Демократия нысандары”"
+                ],
+                explanation: "Жан-Жак Руссо халық егемендігі мен тікелей демократия идеяларын «Қоғамдық келісім» еңбегінде баяндады."
+            },
+            {
+                id: 30,
+                question: "Мемлекет қандай қоғамда дүниеге келді?",
+                options: [
+                    "құл иеленушілік",
+                    "алғашқы қауымдық",
+                    "феодалдық",
+                    "буржуазиялық",
+                    "социалистік"
+                ],
+                explanation: "Алғашқы қауымдық құрылыс ыдырап, таптар пайда болғанда құл иеленушілік қоғамда алғашқы мемлекеттер дүниеге келді."
+            },
+            {
+                id: 31,
+                question: "Мемлекет дегеніміз не?",
+                options: [
+                    "белгілі бір аумақ шеңберінде адамдардың әлеуметтік топтар, таптар мен бірлестіктердің қатынастары мен қызметтерін ұйымдастыратын, қоғамның саяси жүйесінің негізгі элементі",
+                    "Қоғамды басқарудың әдіс-тәсілдер жиынтығы",
+                    "Саяси қызметте бағдар етіп ұстайтын көзқарастар",
+                    "Ортақ мүдде негізінде құралған адамдардың ерікті одағы",
+                    "халық билігін білдіретін жаңа орган"
+                ],
+                explanation: "Мемлекет — белгілі бір аумақта жоғарғы билікке ие, қоғамды басқаратын саяси жүйенің басты институты."
+            },
+            {
+                id: 32,
+                question: "Қазақстан Республикасының қандай азаматтары сайлауға қатыса алады?",
+                options: [
+                    "Қазақстан Республикасының 18 жасқа толған кез келген азамат",
+                    "Қазақстандағы ЖОО оқитын кез келген азамат",
+                    "Тек лауазымды және мүліктік жағдайы бар азаматтар",
+                    "Қазақстан Республикасының мемлекеттік органдарында қызмет ететін азаматтар ғана",
+                    "Қазақстан Республикасында соңғы 3 жыл тұратын кез келген азамат"
+                ],
+                explanation: "ҚР Конституциясы бойынша 18 жасқа толған іс-әрекетке қабілетті кез келген азамат сайлауға қатысуға құқылы."
+            },
+            {
+                id: 33,
+                question: "Жеке тұлғаның емін-еркін дамуын қамтамасыз ететін қоғамның күйін ата:",
+                options: [
+                    "Азаматтық қоғам",
+                    "Құқықтық қоғам",
+                    "Әлеуметтік қоғам",
+                    "Саяси қоғам",
+                    "Құл иеленушілік"
+                ],
+                explanation: "Азаматтық қоғам — мемлекеттен тәуелсіз, жеке тұлғаның еркін дамуы мен құқықтарын қорғайтын қоғамдық қатынастар жүйесі."
+            },
+            {
+                id: 34,
+                question: "1861 жылы бірінші көпшілік партия болып құрылған партияны ата:",
+                options: [
+                    "Англияның либералдық партиясы;",
+                    "АҚШ-ғы республикалық партиясы",
+                    "АҚШ-ң демократиялық партиясы",
+                    "Үндістанның ұлттық конгресс партиясы",
+                    "Швецияның социал-демократиялық партиясы"
+                ],
+                explanation: "1861 жылы Ұлыбританияда құрылған Либералдық партия әлемдегі алғашқы көпшілік (бұқаралық) саяси партия саналады."
+            },
+            {
+                id: 35,
+                question: "Мемлекеттік мекемелерді қалыптастыруға мүмкіндігі бар, елдің ішкі және сыртқы саясатына ықпал ете алатын саяси партиялар жиынтығын қалай атайды?",
+                options: [
+                    "Партиялық жүйе",
+                    "Бір партиялық жүйе",
+                    "Екіпартиялық жүйе",
+                    "Көппартиялық жүйе",
+                    "дұрыс жауабы жоқ"
+                ],
+                explanation: "Партиялық жүйе — елдегі саяси партиялардың өзара іс-қимылы мен билікке қатысу тетіктерінің жиынтығы."
+            },
+            {
+                id: 36,
+                question: "Д.Истон идеяларын жалғастырған әлеуметтанушыны ата:",
+                options: [
+                    "Г.Алмонд",
+                    "Ж.Блондель",
+                    "У.Ростоу",
+                    "П.Шарон",
+                    "Ф.Берталанфи"
+                ],
+                explanation: "Габриэль Алмонд Дэвид Истонның саяси жүйелер теориясын одан әрі дамытып, құрылымдық-функционалдық талдау енгізді."
+            },
+            {
+                id: 37,
+                question: "Мемлекеттік биліктің демократиялық түрі алғаш рет қай елдерде пайда болды?",
+                options: [
+                    "Ежелгі Грецияда мен Римде;",
+                    "Ежелгі Вавилонда",
+                    "Ежелгі Үндістанда;",
+                    "Қытайда",
+                    "Ұлыбританияда"
+                ],
+                explanation: "Демократиялық басқару нысандары алғаш рет Ежелгі Греция полистерінде (Афина) және Ежелгі Рим республикасында пайда болды."
+            },
+            {
+                id: 38,
+                question: "Қандай көрнекті саясаттанушы саяси партиялардың дамуы 3 кезеңнен тұрады деген?",
+                options: [
+                    "М.Вебер",
+                    "Г.Алмонд",
+                    "Дюги",
+                    "А.Боднар",
+                    "Макиавелли"
+                ],
+                explanation: "Макс Вебер саяси партиялардың дамуын аристократиялық үйірмелер, саяси клубтар және бұқаралық партиялар деп 3 кезеңге бөлді."
+            },
+            {
+                id: 39,
+                question: "Үнемі жақтап дауыс беретін сайлаушылары, белсенділері көп болатын, бірақ ресми мүшелері болмайтын партияны ата:",
+                options: [
+                    "Бұқаралық",
+                    "Әлеуметтік",
+                    "Авангардтық",
+                    "Сайлаушылар",
+                    "Парламенттік"
+                ],
+                explanation: "Бұл тест нұсқасында сайлаушылар қолдауына сүйенетін партия түрі «бұқаралық» деп көрсетілген."
+            },
+            {
+                id: 40,
+                question: "Жалпы мақсатқа жету үшін партиялардың жасаған бірлігін қалай атайды?",
+                options: [
+                    "Коалиция",
+                    "Партия",
+                    "Ұйым",
+                    "Жүйе",
+                    "Фракция"
+                ],
+                explanation: "Коалиция — ортақ саяси мақсаттарға жету немесе үкімет құру үшін партиялардың бірігуі."
+            },
+            {
+                id: 41,
+                question: "Өздерінің конституциялық құқықтарын, парламент мінбесін, бұқаралық ақпарат құралдарын пайдаланып, белгілі бір қоғамдық пікір тудыру арқылы билеуші партияға ықпал жасауға тырысатын партиялар:",
+                options: [
+                    "Оппозициялық",
+                    "Сайлаушылар",
+                    "Авангардтық",
+                    "Құпия партиялар",
+                    "Фашистік"
+                ],
+                explanation: "Оппозициялық партиялар билеуші партияның бағытына балама ұсынып, заңды жолмен ықпал етеді."
+            },
+            {
+                id: 42,
+                question: "1918 жылы 1 қаңтарда большевиктердің партия ұйымы қай қалада құрылды?",
+                options: [
+                    "Семейде",
+                    "Таразда",
+                    "Қарағандыда",
+                    "Алматыда",
+                    "Атырауда"
+                ],
+                explanation: "1918 жылғы 1 қаңтарда большевиктердің партия ұйымы Семей қаласында құрылды."
+            },
+            {
+                id: 43,
+                question: "Петиция дегеніміз не?",
+                options: [
+                    "Жазбаша жоғарғы үкіметке жолданатын ұжымдық түрде жазылған өтініш",
+                    "Белгілі бір мәселеге, іске ұстаған көзқарас",
+                    "Байлардың билігі, ақшаның үстемдігі",
+                    "біраз халықтың қайыршылануы",
+                    "Ерекше маңызды мәселе туралы барлық халықтың пікірін сұрау, анықтау"
+                ],
+                explanation: "Петиция — азаматтардың мемлекеттік билік органдарына жолдайтын ұжымдық жазбаша өтініші."
+            },
+            {
+                id: 44,
+                question: "Егемендік тұжырымдамасының авторы, абсолютизм идеологы?",
+                options: [
+                    "Ж.Боден",
+                    "Т.Гоббс",
+                    "Д.Локк",
+                    "Э.Берк",
+                    "М.Вебер"
+                ],
+                explanation: "Француз ойшылы Жан Боден «Мемлекет туралы алты кітап» еңбегінде мемлекеттік егемендік теориясын негіздеді."
+            },
+            {
+                id: 45,
+                question: "XIX ғасырдағы Қытайдың отаршылдық басқару жүйесіне талдау жасаған қазақ ойшылы?",
+                options: [
+                    "Ш.Уәлиханов",
+                    "Ы.Алтынсарин",
+                    "А.Құнанбаев",
+                    "Шортанбай",
+                    "Ш.Құдайбердиев"
+                ],
+                explanation: "Шоқан Уәлиханов Қашғария мен Шығыс Түркістанға сапары барысында Цин империясының отаршылдық басқару жүйесіне ғылыми талдау жасады."
+            },
+            {
+                id: 46,
+                question: "Партияның әрбір сайлау округында депутаттық орынды көп дауыс алуымен иеленетін сайлау жүйесі қалай аталады?",
+                options: [
+                    "Мажоритарлы",
+                    "Пропорционалды",
+                    "Преференциальды",
+                    "Плюралды",
+                    "Тоталитарлы"
+                ],
+                explanation: "Мажоритарлық жүйеде (франц. majorité — көпшілік) округ бойынша ең көп дауыс жинаған кандидат жеңімпаз атанады."
+            },
+            {
+                id: 47,
+                question: "Партиялардың арасында алған дауыс пропорциясына сәйкес мандаттарды бөлетін сайлау жүйесі:",
+                options: [
+                    "Пропорционалды",
+                    "Мажоритарлы",
+                    "Преференциальды",
+                    "Плюралды",
+                    "Тоталитарлы"
+                ],
+                explanation: "Пропорционалды сайлау жүйесінде депутаттық мандаттар партиялардың жинаған дауыс үлесіне тең бөлінеді."
+            },
+            {
+                id: 48,
+                question: "Демографиялық саясат дегеніміз не?",
+                options: [
+                    "Халықтың ұдайы өсіп-өнуіне және жасөспірімдерді әлеуметтендіру процесіне ықпал етуді қамтитын мемлекеттік шаралар жүйесі",
+                    "Мемлекеттің ішкі саясатындағы жалпы бағыт",
+                    "Халықтың санының өсуіне ықпалын тигізетін саясат",
+                    "Халықтың өлім-жітімінің азаюына әсерін тигізетін саясат",
+                    "Елдің қаржылық жүйесінің негізіндегі ақша өлшем бірлігінің құндылығын анықтайтын саясат"
+                ],
+                explanation: "Демографиялық саясат — халық санының өсуін, көші-қон мен ұдайы өсіп-өнуді реттейтін мемлекеттік шаралар жиынтығы."
+            },
+            {
+                id: 49,
+                question: "“Демографиялық жарылыс” ұғымына қарама-қарсы ұғым?",
+                options: [
+                    "Депопуляция",
+                    "Денонсация",
+                    "Дестабилизация",
+                    "Деполитизация",
+                    "Децентрализация"
+                ],
+                explanation: "Депопуляция — өлім-жітімнің туу көрсеткішінен асып кетуі салдарынан халық санының кемуі."
+            },
+            {
+                id: 50,
+                question: "Өсіп-өнуге шек қою саясатын бірінші болып жариялаған ел:",
+                options: [
+                    "Үндістан",
+                    "Қытай",
+                    "Бразилия",
+                    "Австрия",
+                    "Корея"
+                ],
+                explanation: "1951 жылы Үндістан мемлекеттік деңгейде тууды шектеу және отбасын жоспарлау саясатын алғаш болып жариялады."
+            },
+            {
+                id: 51,
+                question: "Қазақстандағы демографиялық саясат теориясының негізін салушы:",
+                options: [
+                    "М.Тәтімов",
+                    "М.Асылбеков",
+                    "Б.Досмағамбетов",
+                    "Г.Демаков",
+                    "Ә.Ғалиев"
+                ],
+                explanation: "Мақаш Тәтімов — отандық демография ғылымы мен демографиялық саясат теориясының негізін қалаушы ғалым."
+            },
+            {
+                id: 52,
+                question: "Ұлттық мүдделерді есепке алуға, үйлестіруге және іске асыруға бағытталған мемлекет тарапынан жүргізілетін шаралар жүйесі:",
+                options: [
+                    "Ұлттық саясат",
+                    "Ұлтаралық қатынас",
+                    "Ұлттық сана және сана-сезім",
+                    "Ұлттық қауіпсіздік",
+                    "Ұлттық мүдделер"
+                ],
+                explanation: "Ұлттық саясат — этносаралық келісім мен ұлттық мүдделерді үйлестіруге арналған мемлекеттік шаралар жүйесі."
+            },
+            {
+                id: 53,
+                question: "Басқалардың пікіріне, сеніміне, тәртібіне шыдамдылық көрсету, саясатта алуан пікірлікті, оппозицияның кең мағынасында жұмыс істеуіне мүмкіндік беруді, олардың ой-пікірлеріне түсіністікпен қарау қалай аталады?",
+                options: [
+                    "Толеранттық",
+                    "Позиция",
+                    "Иерархия",
+                    "Страта",
+                    "Ымыра"
+                ],
+                explanation: "Толеранттылық — өзге көзқарастарға, сенімдер мен мәдени ерекшеліктерге төзімділікпен әрі құрметпен қарау."
+            },
+            {
+                id: 54,
+                question: "«100 нақты қадам» дегеніміз?",
+                options: [
+                    "Ұлттың дамыған мемлекеттердің отыздығына кіруі жөніндегі жоспар",
+                    "Қазақстан Республикасының доктринасы",
+                    "Тілдерді қолдану мен дамытуға қатысты нормативтік құқықтық кесімдердің жиынтығы",
+                    "Қазақстан Республикасы дамуының жалпы контекстінде нышанды сипаты бар құжат",
+                    "Мемлекеттік қызметкерлерді мансаптық жоғарылату жоспары"
+                ],
+                explanation: "«100 нақты қадам» Ұлт жоспары — бес институционалдық реформаны іске асыру және дамыған 30 елдің қатарына кіру бағдарламасы."
+            },
+            {
+                id: 55,
+                question: "«Толеранттылық принциптері декларациясы» қай жылы қабылданды?",
+                options: [
+                    "1995 жылы",
+                    "1992 жылы",
+                    "1993 жылы",
+                    "1996 жылы",
+                    "1998 жылы"
+                ],
+                explanation: "ЮНЕСКО Бас конференциясы «Толеранттылық қағидаттарының декларациясын» 1995 жылғы 16 қарашада қабылдады."
+            },
+            {
+                id: 56,
+                question: "Этнос дегеніміз:",
+                options: [
+                    "Тілінде, мәдениетінде, мінез-құлқында ортақ ерекшеліктері бар, белгілі бір аумақта тарихи қалыптасқан, өз қауымдастығының бірлігін сезінетін адамдар жиынтығы;",
+                    "Съезде, конференцияда, конгресте және т.с.с. мемлекеттің, ұйымның, ұжымның, партияның мақсатын көздейтін өкілі.",
+                    "Үкімет басына заңсыз келген және өктемдік әдіс-тәсілдермен басқарушы топ.",
+                    "Саясатта, экономикада, рухани өмірде өздерінің білімділігімен, іскерлігімен, асқан мамандығымен ерекше жағдайға ие болған адамдар тобы.",
+                    "Халықаралық ұйымдарға, мемлекет басқару органдарына, жеке қызметкерді сайлау кезінде дауыс беруге құқығы бар адамдар тобы."
+                ],
+                explanation: "Этнос — ортақ тілі, мәдениеті, тарихи жады мен өзіндік санасы бар тұрақты адамдар қауымдастығы."
+            },
+            {
+                id: 57,
+                question: "«100 нақты қадам» неше институционалдық реформадан тұрады?",
+                options: [
+                    "5",
+                    "3",
+                    "4",
+                    "2",
+                    "6"
+                ],
+                explanation: "Ұлт жоспары 5 институционалдық реформаны (кәсіби мемлекеттік аппарат, заң үстемдігі, индустрияландыру, біртектілік, есеп беретін мемлекет) қамтиды."
+            },
+            {
+                id: 58,
+                question: "«Біртектілік пен бірлік институционалдық реформада: Әрбір Қазақстан азаматына және шетелдік туриске ел туралы көбірек білуге көмектесу мақсатында қандай интернет жобасын құру керек деген?",
+                options: [
+                    "\"Қазақстан энциклопедиясы\"",
+                    "\"Қазақстан Республикасының сайты\";",
+                    "\"Қазақстан -2030\";",
+                    "\"Қазақстанның тарихы\";",
+                    "\"Қазақстан -2050\""
+                ],
+                explanation: "Ұлт жоспарының 87-қадамында ауқымды «Қазақстан энциклопедиясы» интернет-жобасын құру көзделген."
+            },
+            {
+                id: 59,
+                question: "Мемлекеттік қызметті сапа менеджменті қандай сериясына сәйкес халықаралық сертификаттау жоспарлануда?",
+                options: [
+                    "ISO 9000",
+                    "ISO 5000",
+                    "ISO 7000",
+                    "ISO 8000",
+                    "ISO 6000"
+                ],
+                explanation: "Сапа менеджменті жүйесінің халықаралық стандарты — ISO 9000 сериясы."
+            },
+            {
+                id: 60,
+                question: "\"Еуразиялық трансконтиненталдық дәліз\" мультимодельдік көлік дәлізін құру жөніндегі жобаны іске қосу аясындағы бірінші бағыт:",
+                options: [
+                    "Қазақстан аумағы арқылы Ресей Федерациясына және одан әрі Еуропаға өтеді",
+                    "Қазақстан аумағы арқылы Қорғастан Ақтау портына дейін, одан әрі Каспий теңізімен Әзербайжан, Грузия арқылы",
+                    "Қазақстан арқылы Қытайға өту",
+                    "Азиядан Еуропаға",
+                    "дұрыс жауабы жоқ"
+                ],
+                explanation: "Ұлт жоспарының 65-қадамы бойынша бірінші бағыт Қазақстан аумағы арқылы Ресейге және одан әрі Еуропаға өтеді."
+            },
+            {
+                id: 61,
+                question: "\"Эйр Астана\" халықаралық бағыттарға ыңғайластырылады және әлемнің негізгі қандай қаржы орталықтарына жаңа бағыттар ашады?",
+                options: [
+                    "Нью-Йорк, Токио, Сингапур",
+                    "Нью-Йорк, Швейцария, Сингапур",
+                    "Нью-Йорк, Канада, Сингапур",
+                    "Токио, Сингапур",
+                    "Токио, Дели, Пхеньян"
+                ],
+                explanation: "66-қадамға сәйкес Нью-Йорк, Токио және Сингапур сияқты әлемдік қаржы орталықтарына әуе бағыттарын ашу жоспарланған."
+            },
+            {
+                id: 62,
+                question: "Әр түрлі ішкі және сыртқы өзгерістер жағдайында саяси жүйенің өз құрылымын сақтап, тиімді өмір сүруге мүмкіндік беретін:",
+                options: [
+                    "Саяси тұрақтылық",
+                    "Саяси плюрализм",
+                    "Саяси тәртіп",
+                    "Саяси бюрократия",
+                    "Саяси реализм"
+                ],
+                explanation: "Саяси тұрақтылық — қоғамдағы өзгерістер кезінде саяси жүйенің өз құрылымын сақтап, орнықты қызмет ету қабілеті."
+            },
+            {
+                id: 63,
+                question: "Заңның үстемдігін қамтамасыз ету реформасында, барлық сот процестеріне қандай шараларды міндетті түрде енгізді?",
+                options: [
+                    "Бейне мен таспаға жазу",
+                    "Сот жабық түрінде өту",
+                    "Қандай да болмасын сот процесіне \"Алқа билердің\" қатысуы",
+                    "Үш сатылы сот жүйесіне көшу",
+                    "дұрыс жауабы жоқ."
+                ],
+                explanation: "Ашықтық пен әділдікті қамтамасыз ету үшін барлық сот отырыстарында міндетті түрде аудио және бейнежазба жүргізу енгізілді."
+            },
+            {
+                id: 64,
+                question: "Пайдалы қазбалар қоры жөнінде есеп берудің қандай халықаралық стандарттар жүйесін енгізу арқылы жер қойнауларын пайдалану сапасының мөлдірлігі мен болжамдылығын арттыруға болады деген?",
+                options: [
+                    "CRIRSCO",
+                    "HYUDJ",
+                    "Канада",
+                    "Америка",
+                    "дұрыс жауабы жоқ"
+                ],
+                explanation: "74-қадам бойынша пайдалы қазбалар қоры жөнінде есеп берудің CRIRSCO халықаралық стандарттар жүйесі енгізілді."
+            },
+            {
+                id: 65,
+                question: "Адамдардың тегіне, бір ұлттың, діннің өкілі болуына байланысты әдейі қыру немесе қудалау:",
+                options: [
+                    "Геноцид",
+                    "Дискриминация",
+                    "Социум",
+                    "Фундаментализм",
+                    "Геронтократия"
+                ],
+                explanation: "Геноцид — белгілі бір ұлттық, этностық, нәсілдік немесе діни топты толықтай не ішінара жоюға бағытталған әрекет."
+            },
+            {
+                id: 66,
+                question: "Сыртқы саясатты географиялық факторларға байланысты жүргізетін саясат:",
+                options: [
+                    "Геосаясат",
+                    "Глобальдылық",
+                    "Волюнтаризм",
+                    "Авторитаризм",
+                    "Тоталитаризм"
+                ],
+                explanation: "Геосаясат — мемлекеттің сыртқы саясатын оның географиялық орналасуы мен кеңістік факторларына сүйеніп зерттейтін бағыт."
+            },
+            {
+                id: 67,
+                question: "«100 нақты қадам» бойынша: мемлекеттік қызметтердің бірыңғай провайдеріне айналатын «азаматтар үшін үкімет» мемлекеттік корпорациясын қай елдердің үлгісі бойынша құру көзделген?",
+                options: [
+                    "Канада және Австралия",
+                    "Америка және Англия",
+                    "Вена және Лондон",
+                    "Ресей мен Қытай",
+                    "Жапония мен Корея"
+                ],
+                explanation: "«Азаматтарға арналған үкімет» мемлекеттік корпорациясы Канададағы Canada Service және Австралиядағы Centrelink үлгісімен құрылды."
+            },
+            {
+                id: 68,
+                question: "Бірнеше егеменді мемлекеттік құрылымдар бір одақтық мемлекетке бірігетін мемлекеттік құрылыс формасы:",
+                options: [
+                    "Федерация",
+                    "Конфедерация",
+                    "Монархия",
+                    "Республика",
+                    "Унитарлық мемлекет"
+                ],
+                explanation: "Федерация — құрамындағы субъектілердің белгілі бір саяси дербестігі бар біртұтас одақтық мемлекет."
+            },
+            {
+                id: 69,
+                question: "Көппартиялықты, билік бөлінісін, жария оппозицияның болуын, көпшіліктің басымдығы принципін мойындауды білдіретін саясат саласындағы ілім:",
+                options: [
+                    "Плюрализм",
+                    "Пацифизм",
+                    "Этатизм",
+                    "Тоталитаризм",
+                    "Пассионарлық"
+                ],
+                explanation: "Саяси плюрализм — қоғамдағы мүдделердің, партиялар мен пікірлердің алуан түрлілігін мойындау қағидаты."
+            },
+            {
+                id: 70,
+                question: "Саяси режим дегеніміз:",
+                options: [
+                    "Белгілі бір мемлекеттегі билікті жүзеге асырудың құралдары мен әдістерінің жиынтығы",
+                    "Мемлекеттің стратегиясы мен тактикасын жетілдіретін өкілеттігі бар тұлғалар немесе органдар жиынтығы",
+                    "Соғыстан кейінгі экономиканы азаматтық тауарлар шығаратын өндіріске көшіру",
+                    "Нақты қоғамдық-саяси негізге сүйенетін саяси тәжірибе мен идеология",
+                    "Саяси жүйедегі негізгі өзгерістің тәсілі"
+                ],
+                explanation: "Саяси режим — мемлекеттік билікті жүргізудің әдістері, тәсілдері мен құралдарының жиынтығы."
+            },
+            {
+                id: 71,
+                question: "Тоталитаризм дегеніміз не:",
+                options: [
+                    "қоғамдық өмірдің барлық бағыттарында бақылау жүргізетін мемлекеттік құрылым",
+                    "Билік дін басыларының немесе шіркеу басыларының қолына шоғырланған мемлекеттік құрылыс",
+                    "Билік бұқаралық аппарат құралдарының жаппай әсеріне негізделген мемлекеттік құрылыс",
+                    "белгілі бір құндылықтарға негізделген, өздерінің спецификалық мүдделерін қорғайтын, әлеуметтік топтардың бір тәртіпке келтірілген бәсекесін жүйе ретінде тұжырымдайтын мемлекеттік құрылыс",
+                    "Билік формаға келтірілген, нормативті сипаттағы заңды дәстүрлерге негізделген мемлекеттік құрылыс"
+                ],
+                explanation: "Тоталитаризм (лат. totalis — тұтас, жаппай) — мемлекет қоғам мен жеке адам өмірінің барлық саласын толық бақылауға алатын режим."
+            },
+            {
+                id: 72,
+                question: "Өзінің қозғалысына сипаттама беру үшін “тоталитаризм” терминін саяси лексиконға енгізуші:",
+                options: [
+                    "Муссолини",
+                    "Наполеон",
+                    "Гитлер",
+                    "Сталин",
+                    "Мао Цзе Дун"
+                ],
+                explanation: "1920-жылдары «тоталитаризм» терминін алғаш рет саяси айналымға Италия диктаторы Бенито Муссолини енгізді."
+            },
+            {
+                id: 73,
+                question: "Тоталитаризмнің бір түрі ретінде фашизм қашан, қай елде пайда болды?",
+                options: [
+                    "1922 жылы Италияда",
+                    "1933 жылы Германияда",
+                    "1928 жылы Испанияда",
+                    "1912 жылы Қытайда",
+                    "1938 жылы Жапонияда"
+                ],
+                explanation: "Фашистік режим алғаш рет 1922 жылы Б. Муссолини бастаған Италияда орнады."
+            },
+            {
+                id: 74,
+                question: "Авторитарлық режимнің әдеттегі тірегі:",
+                options: [
+                    "Әскер",
+                    "Халық",
+                    "Парламент",
+                    "Шіркеу",
+                    "Бюрократия"
+                ],
+                explanation: "Авторитарлық режимде билік көбінесе күштік құрылымдар мен әскерге сүйенеді."
+            },
+            {
+                id: 75,
+                question: "“Халық басқаруы, халық таңдаған және халық үшін таңдалған” деген демократияның анықтамасы кімдікі?",
+                options: [
+                    "А.Линкольн",
+                    "Т.Джефферсон",
+                    "Адамс",
+                    "Д.Вашингтон",
+                    "Ф.Рузвельт"
+                ],
+                explanation: "Бұл әйгілі анықтаманы АҚШ Президенті Авраам Линкольн 1863 жылғы Геттисберг сөзінде айтқан."
+            },
+            {
+                id: 76,
+                question: "Саяси қатысудың конвенциалды (келісімді) түрі:",
+                options: [
+                    "Сайлауда дауыс беру",
+                    "Бойкот",
+                    "Аштық жариялау",
+                    "Тіркелмеген митинг",
+                    "Террор"
+                ],
+                explanation: "Конвенциалды қатысу — заңмен рұқсат етілген, қалыпты саяси әрекеттер (сайлауда дауыс беру, партияға мүше болу)."
+            },
+            {
+                id: 77,
+                question: "«Олигархияның темірдей заңы» теориясының авторы:",
+                options: [
+                    "Р.Михельс",
+                    "Б.Барбер",
+                    "И.Шумпетер",
+                    "Г.Моска",
+                    "А.Бентли"
+                ],
+                explanation: "Неміс әлеуметтанушысы Роберт Михельс кез келген ұйымда билік біртіндеп шағын басқарушы топтың қолына өтетінін дәлелдеп, «олигархияның темірдей заңын» тұжырымдады."
+            },
+            {
+                id: 78,
+                question: "Зерттеушілердің қайсысы элитаны тұйық каста деп ұғындырған?",
+                options: [
+                    "Р. Шварценберг",
+                    "У. Кларк",
+                    "К.Макферсон",
+                    "Б.Барбер",
+                    "Г. Моска"
+                ],
+                explanation: "Француз саясаттанушысы Роже-Жерар Шварценберг элитаның тұйық касталық сипатын зерттеген."
+            },
+            {
+                id: 79,
+                question: "Элитаның қай іріктеу жүйесі жабықтықпен, үміткерлерді элитаның өзінің төмен жігінен жоғары лауазымға іріктеуімен сипатталады:",
+                options: [
+                    "гильдий жүйесі",
+                    "төтенше",
+                    "тікелей",
+                    "ашық–ресми",
+                    "номенклатуралық"
+                ],
+                explanation: "Гильдия жүйесі — жабық сипаттағы, үміткерлерді элитаның өз ішіндегі төменгі сатылардан баяу іріктейтін жүйе."
+            },
+            {
+                id: 80,
+                question: "Саяси режимнің сипатына қарай саяси жүйелер мынандай болып бөлінеді:",
+                options: [
+                    "Авторитарлық, тоталитарлық, демократиялық",
+                    "Ашық және жабық",
+                    "Сайысқа түсетін және әлеуметтік табыстыратын",
+                    "Дамушы және кертартпа",
+                    "Төтенше және дистрибутивті"
+                ],
+                explanation: "Саяси режимнің сипатына қарай саяси жүйелер демократиялық, авторитарлық және тоталитарлық болып үш түрге бөлінеді."
+            },
+            {
+                id: 81,
+                question: "Саяси ұйымдасқан қоғамды анықтау үшін “мемлекет” терминін алғаш қолданған кім?",
+                options: [
+                    "Н.Макиавелли",
+                    "Д.Локк",
+                    "Т.Гоббс",
+                    "Ж.Боден",
+                    "Д.Дидро"
+                ],
+                explanation: "Никколо Макиавелли «Патша» еңбегінде саяси ұйымдасқан қоғамды білдіру үшін алғаш рет арнайы «stato» (мемлекет) терминін енгізді."
+            },
+            {
+                id: 82,
+                question: "Аристотель бойынша көпшілік билейтін идеалды мемлекеттің түрі:",
+                options: [
+                    "Полития",
+                    "Технократия",
+                    "Маникратия",
+                    "Автократия",
+                    "Ноократия"
+                ],
+                explanation: "Аристотель орта тап басым болатын және көпшілік жалпы игілік үшін билік жүргізетін «политияны» ең дұрыс құрылыс деп есептеді."
+            },
+            {
+                id: 83,
+                question: "Билікті жүргізуші әлеуметтік топтар, таптар, ұйымдар мен мемлекеттер арасындағы өзара қатынастарды реттейтін, қоғамда тұрақтылық пен тәртіпті қамтамасыз ететін ұйымдар, мекемелер мен институттар жиынтығын қалай атайды?",
+                options: [
+                    "Саяси жүйе",
+                    "Саяси сана",
+                    "Саяси мәдениет",
+                    "Саяси әлеуметтену",
+                    "Саяси идеология"
+                ],
+                explanation: "Саяси жүйе — қоғамдағы саяси билікті жүзеге асыратын мемлекеттік және қоғамдық институттардың біртұтас жиынтығы."
+            },
+            {
+                id: 84,
+                question: "Саяси жүйелер теориясының негізін салған:",
+                options: [
+                    "Д.Истон",
+                    "Н.Макиавелли",
+                    "Т.Гоббс",
+                    "Дж.Милль",
+                    "Ж.Блондель"
+                ],
+                explanation: "Америкалық саясаттанушы Дэвид Истон «Саяси жүйе» еңбегінде саясатқа жүйелік талдау теориясының негізін қалады."
+            },
+            {
+                id: 85,
+                question: "Саяси мәдениет типіне байланысты саяси жүйелердің қандай түрлері ажыратылады?",
+                options: [
+                    "ағылшын-американдық, континенталды-еуропалық, индустрияландыруға дейінгі, тоталитарлық",
+                    "Ашық және жабық",
+                    "Командалық және сайысқа түсу",
+                    "Демократиялық және автократиялық",
+                    "Дамушы және кертартпа"
+                ],
+                explanation: "Г. Алмонд саяси мәдениет типіне қарай саяси жүйелерді осы төрт топқа жіктеді."
+            },
+            {
+                id: 86,
+                question: "Қай елдерде абсолюттік монархия орын алған:",
+                options: [
+                    "Сауд Аравиясы, Катар, Оман, БАӘ",
+                    "Дания, Австрия, Швейцария",
+                    "Жапония, Испания, Оңтүстік Корея",
+                    "Ұлыбритания, Австралия, Канада",
+                    "Бразилия, Аргентина, Чили"
+                ],
+                explanation: "Сауд Арабиясы, Катар, Оман және БАӘ — монархтың билігі заңмен шектелмеген абсолюттік монархиялар."
+            },
+            {
+                id: 87,
+                question: "Мемлекеттің түрі ретінде президенттік республика алғаш рет қай елде енгізілді?",
+                options: [
+                    "АҚШ",
+                    "Франция",
+                    "Германия",
+                    "Италия",
+                    "Австрия"
+                ],
+                explanation: "Президенттік республика алғаш рет 1787 жылғы Конституция бойынша АҚШ-та енгізілді."
+            },
+            {
+                id: 88,
+                question: "Платонның кемелді мемлекетінде басқарушы бола алатындар:",
+                options: [
+                    "философтар",
+                    "қолбасшылар",
+                    "қолөнершілер",
+                    "саудагерлер",
+                    "жер иеленушілер"
+                ],
+                explanation: "Платонның пікірінше, кемелді мемлекетті даналыққа жеткен философтар басқаруы тиіс."
+            },
+            {
+                id: 89,
+                question: "1999 жылдың 10 қаңтарында Н.Ә.Назарбаев мажоритарлық жүйенің қай түрі бойынша Қазақстан Республикасының Президенті болып сайланды?",
+                options: [
+                    "Абсолютті",
+                    "Салыстырмалы",
+                    "Пропорционалдық",
+                    "Тура",
+                    "Өкілдік"
+                ],
+                explanation: "ҚР Президентін сайлау сайлаушылардың 50%-дан астам дауысын жинауды талап ететін абсолютті көпшілік мажоритарлық жүйесі бойынша өтеді."
+            },
+            {
+                id: 90,
+                question: "Саяси субмәдениет дегеніміз – бұл:",
+                options: [
+                    "Қоғамның бір тобының саяси мақсаттары мен құндылықтары ұлттық саяси мәдениеттен ерекше байқалатындығы;",
+                    "Рухани құбылыстар мен символдардың жиынтығы;",
+                    "Саяси объектілерге бағдарлайтын жүйе;",
+                    "Мінез-құлық типтік үлгілерінің жиынтығы;",
+                    "Нормативті талаптардың көрініс беруі"
+                ],
+                explanation: "Саяси субмәдениет — белгілі бір әлеуметтік, жас, аймақтық немесе этностық топтың өзіне тән саяси құндылықтары мен бағдарлары."
+            },
+            {
+                id: 91,
+                question: "Саяси мәдениеттің үш «таза» түрінің (дәстүрлік, бағынушылық, белсенділік) типологиясының авторлары:",
+                options: [
+                    "Г.Алмонд, С.Верба",
+                    "Ф.Хайек, Р.Нозик",
+                    "М.Вебер, И.Шумпетер",
+                    "Г.Моска, В.Парето",
+                    "О.Тоффлер, Е.Масуда"
+                ],
+                explanation: "Габриэль Алмонд пен Сидней Верба «Азаматтық мәдениет» еңбегінде саяси мәдениеттің осы үш негізгі типін жіктеді."
+            },
+            {
+                id: 92,
+                question: "Мына ғалымдардың қайсысы алғаш рет «идеология» терминін енгізді?",
+                options: [
+                    "А.Дестют де Траси",
+                    "Э.Берк",
+                    "Платон",
+                    "В.Парето",
+                    "Д.Локк"
+                ],
+                explanation: "Француз философы Антуан Дестют де Траси XVIII ғасырдың соңында «идеялар туралы ғылым» ретінде «идеология» терминін енгізді."
+            },
+            {
+                id: 93,
+                question: "Халықаралық қатынастар – бұл:",
+                options: [
+                    "Ұлтаралық және мемлекетаралық қатынастар саласындағы қоғамдық қатынастардың түрі",
+                    "Саясаттағы адамдар, халықтар арасында жүзеге асатын байланыстар",
+                    "Халықтардың өзара әрекеттесу формалары мен қатынастарының жиынтығы",
+                    "Халықаралық деңгейде мемлекеттер мен халықтар арасындағы өзара қарым-қатынастарды реттейтін саясат",
+                    "Қоғамның саяси жүйесінің қызмет ету тәсілі"
+                ],
+                explanation: "Халықаралық қатынастар — мемлекеттер, халықтар, халықаралық ұйымдар арасындағы саяси, экономикалық және мәдени байланыстар жүйесі."
+            },
+            {
+                id: 94,
+                question: "Сыртқы саясат – бұл:",
+                options: [
+                    "Халықаралық аренада мемлекеттер мен халықтар арасында өзара қарым-қатынастарды реттейтін саясат",
+                    "Саясатта адамдар арасында жүзеге асатын байланыстар",
+                    "Халықтардың өзара әрекеттестік формалары мен қарым-қатынастар жиынтығы",
+                    "Ұлтаралық және мемлекетаралық қатынастар саласындағы қоғамдық қатынастардың түрі",
+                    "Қоғамның саяси жүйесінің әрекет ету тәсілі"
+                ],
+                explanation: "Сыртқы саясат — жекелеген мемлекеттің халықаралық аренадағы өз мүдделерін іске асыру бағыты."
+            },
+            {
+                id: 95,
+                question: "Халықаралық саясат – бұл:",
+                options: [
+                    "Әлемдік деңгейде мемлекеттік және топтық мүдделерді жүзеге асыру үшін іс-әрекетті және мемлекеттер арасындағы қатынастарды реттейтін саясат",
+                    "Мемлекеттер мен халықтардың өзара қарама-қатынастарын реттейтін саясат",
+                    "Халықтардың өзара әрекеттестік формалары мен қарым-қатынастар жиынтығы",
+                    "Ұлтаралық және мемлекетаралық қатынастар саласындағы қоғамдық қатынастардың түрі",
+                    "Қоғамның саяси жүйесінің әрекет ету тәсілі"
+                ],
+                explanation: "Халықаралық саясат — әлемдік деңгейдегі мемлекеттер мен жаһандық субъектілердің өзара іс-қимылы."
+            },
+            {
+                id: 96,
+                question: "Геосаясат тарихына елеулі әсерін тигізген «Хартленд» («Орталық жер») тұжырымдамасының авторы:",
+                options: [
+                    "Х.Макиндер",
+                    "Ф.Ратцель",
+                    "К.Хаусхофер",
+                    "Г.С.Трубецкой",
+                    "Р.Челлен"
+                ],
+                explanation: "Британдық географ әрі геосаясаткер Хэлфорд Макиндер Еуразияның ішкі құрлықтық өзегін «Хартленд» («Орталық жер») деп атады."
+            },
+            {
+                id: 97,
+                question: "Мемлекеттің ішкі саясатының оның кеңістіктегі жағдайына аса тәуелділігі мен байланысын ашып көрсететін саяси тұжырымдама:",
+                options: [
+                    "Геосаясат",
+                    "Пацифизм",
+                    "Плюрализм",
+                    "Протекционизм",
+                    "Этатизм"
+                ],
+                explanation: "Геосаясат мемлекеттің ішкі және сыртқы саясатының географиялық кеңістікке тәуелділігін зерттейді."
+            },
+            {
+                id: 98,
+                question: "Қазақстан Республикасы қашан БҰҰ-ға мүше болып кірді?",
+                options: [
+                    "1992 жылы",
+                    "1991 жылы",
+                    "1993 жылы",
+                    "1994 жылы",
+                    "1995 жылы"
+                ],
+                explanation: "1992 жылғы 2 наурызда Қазақстан Республикасы Біріккен Ұлттар Ұйымының (БҰҰ) толыққанды мүшесі болды."
+            },
+            {
+                id: 99,
+                question: "Саяси болжам дегеніміз:",
+                options: [
+                    "Белгілі бір әлеуметтік уақыт пен кеңістік шекарасындағы саяси құбылыстардағы болатын ықтимал өзгерістерді, жағдайларды түсіндіру",
+                    "Негізгі мақсаттар мен міндеттерді түсіндіру",
+                    "Қоғамның жалпы әлеуметтік-саяси мақсаттар мен құндылықтардың төңірегіндегі бірігуі, интеграциясы",
+                    "Саяси құбылыстардың даму барысы",
+                    "тұлғаның саяси қалыптасу процесі"
+                ],
+                explanation: "Саяси болжам — ғылыми талдау негізінде саяси процестер мен оқиғалардың болашақтағы ықтимал дамуын анықтау."
+            },
+            {
+                id: 100,
+                question: "“Жаһандастыру” терминін ғаламдық үйлестіру жүйесіндегі саяси және басқа да әлеуметтік процестерді қарастыруға мүмкіндік береді, адам санасының жаһандық өлшемін қалыптастырады деп түсіндірген бірінші зерттеуші кім?",
+                options: [
+                    "Р.Робертсон",
+                    "С.Хантингтон",
+                    "Ф.Фукуяма",
+                    "Т.Левитт",
+                    "Г.Алмонд"
+                ],
+                explanation: "Әлеуметтанушы Роланд Робертсон «жаһандастыру» (globalization) ұғымын әлеуметтік-саяси теорияға ғылыми термин ретінде енгізді."
+            },
+            {
+                id: 101,
+                question: "Қазіргі заманның жаһандық мәселелерінің туындауының себебі:",
+                options: [
+                    "Әлемдік өркениеттің біркелкі дамымауы",
+                    "аппатты жағдайлар",
+                    "қарулану",
+                    "әлемдік өркениеттің біркелкі дамуы",
+                    "азық-түлік мәселелері"
+                ],
+                explanation: "Әлемдік өркениет пен елдердің экономикалық, әлеуметтік және технологиялық тұрғыдан біркелкі дамымауы жаһандық мәселелерді туындатады."
+            },
+            {
+                id: 102,
+                question: "“Өркениеттердің қақтығысы және әлемдік тәртіптің қайта құрылуы” атты кітаптың авторы, қазіргі заманның зерттеушісі:",
+                options: [
+                    "С.Хантингтон",
+                    "О.Шпенглер",
+                    "А.Мальро",
+                    "Ф.Фукуяма",
+                    "Ю.Хабермас"
+                ],
+                explanation: "Америкалық саясаттанушы Сэмюэл Хантингтон 1996 жылы «Өркениеттер қақтығысы және әлемдік тәртіптің қайта құрылуы» еңбегін жариялады."
+            },
+            {
+                id: 103,
+                question: "“Қазақстан Республикасының алға қарай тұрақты жылжуының негізгі шарты:",
+                options: [
+                    "Алға қойған мақсатқа жетудегі қоғамның тұтастығы",
+                    "Экономикалық өсу",
+                    "Халықаралық жағдайлардың қолайлы болуы",
+                    "Әлеуметтік ауқаттылық",
+                    "Шетелдермен қарым-қатынас"
+                ],
+                explanation: "Қазақстанның орнықты дамуы мен стратегиялық мақсаттарға жетуінің басты шарты — қоғамның ішкі бірлігі мен тұтастығы."
+            },
+            {
+                id: 104,
+                question: "Сыртқы саяси келісімдер жүргізіп, шешімдерге келу үшін мемлекеттердің жоғарғы басшыларының кездесуі қалай аталады?",
+                options: [
+                    "Саммит",
+                    "Ұлттық жиналыс",
+                    "Еуроцентризм",
+                    "Социум",
+                    "Форум"
+                ],
+                explanation: "Саммит (ағылш. summit — шың) — мемлекет және үкімет басшыларының ең жоғары деңгейдегі кездесуі."
+            },
+            {
+                id: 105,
+                question: "Конфликтіге түскен жақтардың күштері тең болса, ол конфликтінің сипаты қандай болады?",
+                options: [
+                    "Өткір және қысқа",
+                    "Қысқа және баяу",
+                    "Өткір және баяу",
+                    "барлық жауабы дұрыс",
+                    "дұрыс жауабы жоқ"
+                ],
+                explanation: "Қарсылас тараптардың күші тең болған жағдайда қақтығыс шиеленісті (өткір) әрі тез шешілетін (қысқа) сипат алады."
+            },
+            {
+                id: 106,
+                question: "Тоталитарлық жүйеден демократиялық жүйеге өту кезін, яғни, өтпелі кезең қажеттігін алғаш кім дәлелдеді?",
+                options: [
+                    "Токвиль",
+                    "Аристотель",
+                    "Платон",
+                    "Демокрит",
+                    "Гегель"
+                ],
+                explanation: "Француз ойшылы Алексис де Токвиль «Америкадағы демократия» еңбегінде демократиялық жүйеге өту кезеңінің заңдылықтарын талдады."
+            },
+            {
+                id: 107,
+                question: "Орта ғасырдағы ойшылдардың бірі Фома Аквинскийдің басты еңбегін ата:",
+                options: [
+                    "«Теологияның жиынтығы».",
+                    "«Илиада»",
+                    "«Соғыс өнері»",
+                    "«Тақсыр»",
+                    "«Флоренцияның тарихы»"
+                ],
+                explanation: "Ортағасырлық философ әрі теолог Фома Аквинскийдің басты іргелі еңбегі — «Теология жиынтығы» (Summa Theologiae)."
+            },
+            {
+                id: 108,
+                question: "1994 жылы сәуір айында қай қалада “Қазақстан мен ҚХР-дың арасындағы мемлекеттік шекараның өтуі туралы” шартқа қол қойылды?",
+                options: [
+                    "Алматыда",
+                    "Астанада",
+                    "Қарағандыда",
+                    "Семейде",
+                    "Шымкентте"
+                ],
+                explanation: "1994 жылғы 26 сәуірде Алматы қаласында Қазақстан мен Қытай арасындағы мемлекеттік шекара туралы келісімге қол қойылды."
+            },
+            {
+                id: 109,
+                question: "Модернизация ұғымы нені білдіреді?",
+                options: [
+                    "Жаңару",
+                    "Экономиканың күшті дамуы",
+                    "Мәдениеттің дамуының төмендеуі",
+                    "Авторитаризмнің күшеюі",
+                    "жаңару мен ескі жүйе аралығында болу"
+                ],
+                explanation: "Модернизация (франц. moderne — жаңа, заманауи) — қоғамдық және саяси институттардың заман талабына сай жаңару процесі."
+            },
+            {
+                id: 110,
+                question: "Мемлекеттің ең «дұрыс» формасы – полития, онда көпшілік баршаның мүддесі үшін билік етеді. Полития мемлекеттік биліктің «орташа» түрі, оның сипаты мемлекеттік мақсатты қолдауынан, мүлік иелігіндегі орташа байлыққа жетуіненден айқын көрінеді деп айтқан әйгілі саясаттанушы, философ:",
+                options: [
+                    "Аристотель",
+                    "Цицерон",
+                    "Платон",
+                    "Сократ",
+                    "Демокрит"
+                ],
+                explanation: "Аристотель «Саясат» еңбегінде орта тапқа сүйенетін политияны мемлекеттің ең дұрыс әрі тұрақты формасы деп атады."
+            },
+            {
+                id: 111,
+                question: "XX ғасырдың 20 жылдары Фон Барталанфи қандай ұғымды ғылыми айналымға енгізді?",
+                options: [
+                    "Жүйе",
+                    "Саяси сана",
+                    "Саяси партиялар",
+                    "Саяси идеология",
+                    "Элита"
+                ],
+                explanation: "Австриялық ғалым Людвиг фон Берталанфи ғылыми айналымға «жүйе» ұғымын және жалпы жүйелер теориясын енгізді."
+            },
+            {
+                id: 112,
+                question: "Саяси жүйе теориясын XX ғасырдың 50 жылдарында қандай америка саясаттанушысы ойлап тапты?",
+                options: [
+                    "Д.Истон",
+                    "П.Шарон",
+                    "Л.Фон Барталанфи",
+                    "Т.Парсонс",
+                    "Г.Алмонд"
+                ],
+                explanation: "Дэвид Истон 1953 жылы «Саяси жүйе» кітабын жазып, саяси жүйенің «кіріс — шығыс» моделін жасады."
+            },
+            {
+                id: 113,
+                question: "Қандай АҚШ-тың Конституциясы авторларының бірі мынадай идеяларды ұсынған: “қоғамда өзіндік мүдделері бар әр түрлі топтар болған сайын олардың ішіндегі бір топ басымдық ету қаупі азаяды да, сонымен бірге басқа топтардың сенімді қорғалуына кепілдік көбейеді деген?",
+                options: [
+                    "Дж.Мэдисон;",
+                    "М.Рокар;",
+                    "А. Бентли;",
+                    "Дж.Локк;",
+                    "Ш.Монтескье."
+                ],
+                explanation: "АҚШ Конституциясы авторларының бірі Джеймс Мэдисон «Федералист» жазбаларында плюрализм мен мүдделер тепе-теңдігін негіздеді."
+            },
+            {
+                id: 114,
+                question: "Мемлекеттің пайда болуы және мәні жөніндегі, қоғамдық келісім теориясы өкілдерін ата:",
+                options: [
+                    "Т.Гоббс, Г.Гроций, Ж.Ж.Руссо;",
+                    "А.Ратцель, В.Соловьев, Б.Чичерин;",
+                    "Е.Дюринг, Л.Гумплович, К.Каутский;",
+                    "Ф.Аквинский, А.Августин;",
+                    "К.Маркс, Ф.Энгельс."
+                ],
+                explanation: "Томас Гоббс, Гуго Гроций және Жан-Жак Руссо мемлекеттің қоғамдық келісім негізінде пайда болу теориясының басты өкілдері."
+            },
+            {
+                id: 115,
+                question: "1995 жылы референдумда кімнің өкілеттілігі ұзартылған?",
+                options: [
+                    "Президенттің;",
+                    "Парламенттің;",
+                    "Үкіметтің;",
+                    "Сенат;",
+                    "Мәжіліс"
+                ],
+                explanation: "1995 жылғы 29 сәуірде өткен республикалық референдумда ҚР Президентінің өкілеттік мерзімі ұзартылды."
+            },
+            {
+                id: 116,
+                question: "Қазақстан Республикасының үдемелі және тұрақты дамуының маңызды шарты:",
+                options: [
+                    "Ұлттық қауіпсіздік және мемлекеттілікті сақтау.",
+                    "Экономикалық өсу;",
+                    "Ішкі саяси тұрақтылық пен қоғамның шоғырлануы;",
+                    "Халықаралық жағдайдың қолайлы болуы;",
+                    "Әлеуметтік сақтандыру;"
+                ],
+                explanation: "Елдің үдемелі әрі тұрақты дамуының ең басты шарты — ұлттық қауіпсіздікті қамтамасыз ету және мемлекеттілікті сақтау."
+            },
+            {
+                id: 117,
+                question: "Қазақстан халықтарын ортақ игілікке жеткізетін және ұлттық мүддені іске асыратын негізгі құрал:",
+                options: [
+                    "Ішкі саясаттың тұрақтылығы мен қоғамның шоғырлануы",
+                    "Шетелдермен ынтымақтастық",
+                    "Нарықтық экономиканың дамуы",
+                    "Білім ағарту саясаты",
+                    "Шетелдік инвесиция"
+                ],
+                explanation: "Қоғамдық келісім, ішкі саяси тұрақтылық пен халықтың шоғырлануы ұлттық мүдделерді іске асырудың негізі."
+            },
+            {
+                id: 118,
+                question: "Қазақстан халықтарының Ассамблеясы қай жылы құрылды?",
+                options: [
+                    "1995 жылы;",
+                    "1992 жылы;",
+                    "1993 жылы;",
+                    "1994 жылы;",
+                    "1996 жылы."
+                ],
+                explanation: "Қазақстан халқы Ассамблеясы 1995 жылғы 1 наурызда Президент Жарлығымен құрылды."
+            },
+            {
+                id: 119,
+                question: "Еуразиялық одақ құру идеясы қай жылы ұсынылған еді?",
+                options: [
+                    "1994 жылы",
+                    "1991 жылы",
+                    "1992 жылы",
+                    "1993 жылы",
+                    "1995 жылы"
+                ],
+                explanation: "Еуразиялық одақ құру бастамасы алғаш рет 1994 жылғы наурызда М.В. Ломоносов атындағы ММУ қабырғасында ұсынылды."
+            },
+            {
+                id: 120,
+                question: "Қазақстан халқының денсаулығына әсер ететін маңызды фактор:",
+                options: [
+                    "Аурулардың алдын алу және салауатты өмір салтына ынталандыратын мемлекеттік шаралар;",
+                    "Шетелдік инвестициялар;",
+                    "Қайырымдылық:",
+                    "Жеке капитал;",
+                    "Халықтың іскерлігі."
+                ],
+                explanation: "Аурулардың алдын алу мен салауатты өмір салтын қалыптастыруға бағытталған мемлекеттік саясат халық денсаулығын нығайтады."
+            },
+            {
+                id: 121,
+                question: "Қазақстан Республикасының қаржы-экономикалық саясаты, оның ішінде әлеуметтік және ауыл шаруашылық саясаты селективті түрде неге бағытталуы керек?",
+                options: [
+                    "Адамның өмір сүруі және нарықтың қызмет етуі позицияларының перспективті аймақтарына",
+                    "Бүкіл республикаға",
+                    "Қалаға",
+                    "Ауылдық жерге",
+                    "Экологиялық апат аймағына"
+                ],
+                explanation: "Селективті (таңдамалы) экономикалық саясат адамның өмір сүруіне және нарық дамуына қолайлы перспективті аймақтарға бағытталады."
+            },
+            {
+                id: 122,
+                question: "Қазақстандағы ауыл мен селоны көтерудегі негізгі фактор:",
+                options: [
+                    "Агроөнеркәсіп кешенінің тұрақты және қарқынды дамуы",
+                    "Су қатынастарының реформасы",
+                    "Жерге жеке меншік",
+                    "Ауылдың ғылыми және ақпараттық қамтамасыз етілуі",
+                    "Сыртқы тауар рыногын қамтамасыз ету"
+                ],
+                explanation: "Ауылдық аумақтарды өркендетудің шешуші факторы — агроөнеркәсіптік кешеннің тұрақты әрі қарқынды дамуы."
+            },
+            {
+                id: 123,
+                question: "Антисемитизм кімдерге қарсы бағытталып, оларды қудалауға арналған саясат, идеологияның түрі?",
+                options: [
+                    "Еврейлерге",
+                    "Қырғыздарға",
+                    "Сығандарға",
+                    "Немістерге",
+                    "Арабтарға"
+                ],
+                explanation: "Антисемитизм — еврей халқына қарсы бағытталған ұлттық және діни төзбеушілік идеологиясы мен саясаты."
+            },
+            {
+                id: 124,
+                question: "Үстемдік етуші, билеуші идеологиямен келіспеген адамды қалай атайды?",
+                options: [
+                    "Диссидент",
+                    "Идеалист",
+                    "Плебисцит",
+                    "Тиран",
+                    "Дұрыс жауабы жоқ"
+                ],
+                explanation: "Диссидент (лат. dissidens — келіспейтін) — елдегі үстем саяси жүйе мен ресми идеологияға ашық қарсылық білдіруші тұлға."
+            },
+            {
+                id: 125,
+                question: "Жоғарғы лауазымды адамдарды конституцияны бұзғаны үшін немесе басқа қылмысы үшін жауапкершілікке тартуға және ісін сотта қарауға мүмкіндік беретін ерекше тәртіптің түрін ата:",
+                options: [
+                    "Импичмент",
+                    "Иерархия",
+                    "Популизм",
+                    "Пауперизм",
+                    "Оккупация"
+                ],
+                explanation: "Импичмент — мемлекеттің жоғары лауазымды тұлғаларын жауапкершілікке тартып, қызметінен шеттетудің ерекше конституциялық рәсімі."
+            },
+            {
+                id: 126,
+                question: "Ақсақалдардың билік жүргізуі қалай аталады?",
+                options: [
+                    "Геронтократия",
+                    "Плутократия",
+                    "Авторитаризм",
+                    "Охлократия",
+                    "Демократия"
+                ],
+                explanation: "Геронтократия (грек. geron — қарт, ақсақал, kratos — билік) — биліктің жасы үлкен ақсақалдар қолында болуы."
+            },
+            {
+                id: 127,
+                question: "Басқаларға өзі туралы белгілі бір әсер етіп, пікір тудыру үшін жасаған субъектінің сыртқы бейнесі:",
+                options: [
+                    "Имидж",
+                    "Бедел",
+                    "Догматизм",
+                    "Статус",
+                    "Абырой"
+                ],
+                explanation: "Саяси имидж — саясаткердің немесе ұйымның қоғамдық санада белгілі бір әсер қалыптастыру үшін жасалатын мақсатты бейнесі."
+            },
+            {
+                id: 128,
+                question: "Саяси және экономикалық билік азғантай топтың қолында тұрған биліктің түрі:",
+                options: [
+                    "Олигархия",
+                    "Плутократия",
+                    "Геронтократия",
+                    "Демократия",
+                    "Меритократия"
+                ],
+                explanation: "Олигархия (грек. oligarchia — азшылықтың билігі) — саяси және экономикалық биліктің шағын топтың қолына шоғырлануы."
+            },
+            {
+                id: 129,
+                question: "Теологиялық теорияның негізін салушы?",
+                options: [
+                    "Августин мен Ф.Аквинский;",
+                    "Роберт Филмер;",
+                    "Т.Гоббс, Г.Гроций, Ж.Руссо;",
+                    "Ратцель, В.Соловьев, Б.Чичерин;",
+                    "Е.Дюринг, Л.Гумплович."
+                ],
+                explanation: "Мемлекеттің құдайы жаратылысы туралы теологиялық теорияның басты өкілдері — Аврелий Августин мен Фома Аквинский."
+            },
+            {
+                id: 130,
+                question: "Патриархтық теорияның негізін салушы:",
+                options: [
+                    "Роберт Филмер;",
+                    "Августин мен Ф.Аквинский;",
+                    "Т.Гоббс, Г.Гроций, Ж.Руссо;",
+                    "Ратцель, В.Соловьев, Б.Чичерин;",
+                    "Е.Дюринг, Л.Гумплович."
+                ],
+                explanation: "Ағылшын ойшылы Роберт Филмер «Патриарх» еңбегінде мемлекеттік билікті отбасындағы әке билігінің жалғасы ретінде түсіндірді."
+            },
+            {
+                id: 131,
+                question: "2023 жылғы 20 қарашада өткен кезектен тыс Президент сайлауында Қасым-Жомарт Тоқаев сайлаушылардың қанша пайыз дауысын жинап, жеңіске жетті?",
+                options: [
+                    "81,31",
+                    "97,3",
+                    "87,52",
+                    "79,05",
+                    "91,45"
+                ],
+                explanation: "Кезектен тыс Президент сайлауында Қасым-Жомарт Тоқаев сайлаушылардың 81,31% дауысын жинап жеңіске жетті."
+            },
+            {
+                id: 132,
+                question: "Қазақстанда «Ұлттық қор – балаларға» жобасы қашан іске қосылды?",
+                options: [
+                    "2024 жылғы 1 қаңтарда",
+                    "2022 жылғы 15 қаңтарда",
+                    "2021 жылғы 1 ақпандаа",
+                    "2023 жылғы 11 наурызда",
+                    "2020 жылғы 16 желтоқсанда"
+                ],
+                explanation: "«Ұлттық қор – балаларға» бағдарламасы 2024 жылғы 1 қаңтардан бастап ресми түрде іске қосылды."
+            },
+            {
+                id: 133,
+                question: "«Ұлттық қор – балаларға» жобасына сәйкес, Ұлттық қордың жылдық табысының қанша пайызы арнайы шотқа жіберіледі?",
+                options: [
+                    "50",
+                    "70",
+                    "80",
+                    "60",
+                    "90"
+                ],
+                explanation: "Жоба ережесі бойынша Ұлттық қордың жыл сайынғы инвестициялық табысының 50%-ы 18 жасқа дейінгі балалардың арнайы шотына аударылады."
+            },
+            {
+                id: 134,
+                question: "Қай жылы Қазақстан Президенті Нұрсұлтан Назарбаев БҰҰ-ның Бас Ассамблеясында «Әлем. XXI ғасыр» манифесін ұсынып, ядролық қарудан толық бас тартуға шақырды?",
+                options: [
+                    "2015 жылы",
+                    "2016 жылы",
+                    "2017 жылы",
+                    "2018 жылы",
+                    "2019 жылы"
+                ],
+                explanation: "БҰҰ Бас Ассамблеясының 70-сессиясында (2015 жылы) «Әлем. XXI ғасыр» манифесі ұсынылды."
+            },
+            {
+                id: 135,
+                question: "Қазақстан Президенті Нұрсұлтан Назарбаев БҰҰ-ның Бас Ассамблеясында қандай тақырыптағы манифесін ұсынып, ядролық қарудан толық бас тартуға шақырды?",
+                options: [
+                    "«Әлем. XXI ғасыр»",
+                    "«Қазақстан. XXI ғасыр»",
+                    "«Азия. XXI ғасыр»",
+                    "«ҚРның XXI ғасырдағы дамуы»",
+                    "«XXI ғасырдағы жаңа бағыт»"
+                ],
+                explanation: "Ядролық қарусыз әлем құруға және соғыс атаулыны болдырмауға бағытталған бағдарламалық құжат «Әлем. XXI ғасыр» манифесі деп аталады."
+            },
+            {
+                id: 136,
+                question: "Бірпартиялық жүйе қай саяси режимдерге көбірек тән?",
+                options: [
+                    "Тоталитарлық және авторитарлық режимдерге",
+                    "Дамыған либералды-демократиялық режимдерге",
+                    "Парламенттік республикаларға",
+                    "Конфедеративтік одақтарға",
+                    "Анархиялық өзін-өзі басқару жүйелеріне"
+                ],
+                explanation: "Бірпартиялық жүйе саяси бәсекелестік шектелген тоталитарлық және авторитарлық режимдерге тән."
+            },
+            {
+                id: 137,
+                question: "2026 жылғы Конституциялық реформа бойынша Қазақстан Халық Кеңесінің (70, 71-баптар) негізгі саяси-институционалдық рөлі қандай?",
+                options: [
+                    "Қоғамдық келісімді, жалпыұлттық бірлік пен ынтымақты нығайту, заңнамалық бастамалар мен референдумдарға уәкілеттік ету",
+                    "Тек халықаралық валюталық операцияларды бақылау",
+                    "Жеке компаниялардың банкроттығын жариялау",
+                    "Сот үкімдерін дара шығару",
+                    "Шет елдерге әскери күштерді жеке дара жіберу"
+                ],
+                explanation: "Қазақстан Халық Кеңесі жалпыұлттық бірлік пен қоғамдық келісімді нығайту, заңнамалық бастама көтеру және референдум бойынша ұсыныс енгізу өкілеттігіне ие."
+            },
+            {
+                id: 138,
+                question: "Саяси биліктің легитимділігі дегеніміз не?",
+                options: [
+                    "Азаматтардың саяси билікті заңды, әділ деп танып, оның шешімдерін өз еркімен орындауға дайындығы",
+                    "Биліктің тек әскери күшпен халықты қорқынышта ұстауы",
+                    "Биліктің шетелдік мемлекеттерге толық тәуелді болуы",
+                    "Заңдардың толықтай жойылуы",
+                    "Мемлекеттік органдардың жабық режимде жұмыс істеуі"
+                ],
+                explanation: "Легитимділік (лат. legitimus — заңды) — халықтың билікті мойындауы және оның басқару құқығына сенім білдіруі."
+            },
+            {
+                id: 139,
+                question: "Қазақстан Республикасындағы «Адал азамат» бағдарламасы мен саяси әлеуметтенудің негізгі өзегі ретінде не қарастырылады?",
+                options: [
+                    "Азаматтық жауапкершілік, заң мен тәртіпке құрмет, сыбайлас жемқорлыққа қарсы сана мен адал еңбек",
+                    "Бюрократияны дамыту мен академиялық қулық",
+                    "Тек жеке бастың материалдық баюын көздеу",
+                    "Қоғамдық-саяси өмірден толық оқшаулану",
+                    "Саяси конфронтация мен радикализмді қолдау"
+                ],
+                explanation: "«Адал азамат» тұжырымдамасы заңға құрмет, азаматтық жауапкершілік, парасаттылық және адал еңбек құндылықтарына негізделеді."
+            },
+            {
+                id: 140,
+                question: "Саяси жүйелердің типологиясындағы билікті орталықтандыру деңгейіне қарай мемлекеттердің құрылымдық формалары қалай бөлінеді?",
+                options: [
+                    "Унитарлы мемлекет, федерация және конфедерация",
+                    "Тоталитарлық, авторитарлық және демократиялық",
+                    "Абсолюттік, конституциялық және дуалистік",
+                    "Мажоритарлық, пропорционалды және аралас",
+                    "Кадрлық, бұқаралық және сайлаушылар партиясы"
+                ],
+                explanation: "Мемлекеттің аумақтық-құрылымдық нысаны бойынша елдер унитарлы (біртұтас), федеративті және конфедеративті болып бөлінеді."
+            },
+            {
+                id: 141,
+                question: "2026 жылғы Конституциялық реформа аясында атқарушы биліктің заң шығарушы орган алдындағы жауапкершілігі қай саяси формула арқылы бекітілді?",
+                options: [
+                    "«Күшті Президент – Ықпалды Құрылтай – Есеп беретін Үкімет»",
+                    "«Орталықтандырылған монополиялық басқару»",
+                    "«Шексіз Парламентаризм – Әлсіз Президент»",
+                    "«Абсолютті диктатуралық вертикаль»",
+                    "«Ведомстволық элитарлық модель»"
+                ],
+                explanation: "Жаңартылған саяси жүйенің басты формуласы — «Күшті Президент – Ықпалды Құрылтай – Есеп беретін Үкімет»."
+            },
+            {
+                id: 142,
+                question: "«Адал азамат» тұжырымдамасы мен саяси әлеуметтену аясында цифрлық саяси сауаттылық қандай негізгі функцияны атқарады?",
+                options: [
+                    "Цифрлық ортада ақпаратты сыни талдау, дербес деректерді қорғау және кибербуллингке қарсы тұру дағдысын қалыптастыру",
+                    "Әлеуметтік желілерде фейк аккаунттар арқылы деструктивті пікірлер тарату",
+                    "Бағдарламалық өнімдерді авторлық рұқсатсыз еркін пайдалану",
+                    "Интернет-ресурстарды коммерциялық мақсатта бұғаттау",
+                    "Барлық цифрлық технологиялардан бас тартып, қағаз құжаттарға көшу"
+                ],
+                explanation: "Цифрлық саяси сауаттылық азаматтардың ақпаратты сыни тұрғыдан бағалауына, жеке деректерін қорғауына және киберқауіптерден сақтануына көмектеседі."
+            },
+            {
+                id: 143,
+                question: "Саяси қатысудың конвенционалды (заңды) түріне қай іс-әрекет жатады?",
+                options: [
+                    "Сайлауда дауыс беру, референдумдарға, легалды митингтер мен саяси партиялар қызметіне қатысу",
+                    "Рұқсат етілмеген заңсыз көтерілістер мен вандализм шаралары",
+                    "Мемлекеттік органдардың серверлеріне хакерлік шабуылдар жасау",
+                    "Салық төлеуден бұлтару және заңдарды елемеу",
+                    "Саяси қайраткерлерге қарсы кибершабуылдар ұйымдастыру"
+                ],
+                explanation: "Конвенционалды саяси қатысу заң шеңберінде жүзеге асады: сайлауға, референдумға, заңды жиындар мен партия жұмысына қатысу."
+            },
+            {
+                id: 144,
+                question: "«Әділетті Қазақстан: заң мен тәртіп» платформасы мен Конституцияда бекітілген саяси сананың негізгі қағидаты қандай?",
+                options: [
+                    "Идеологиялық және саяси әралуандық (плюрализм) пен заң үстемдігі",
+                    "Бір ғана ресми идеологияның мемлекеттік монополиясы",
+                    "Дін негізінде саяси диктатура орнату",
+                    "Саяси партиялар мен оппозициялық БАҚ-қа тыйым салу",
+                    "Мемлекеттік цензураны шексіз енгізу"
+                ],
+                explanation: "Қазақстан Конституциясы елдегі идеологиялық және саяси әралуандықты (плюрализмді) және заң үстемдігін бекітеді."
+            },
+            {
+                id: 145,
+                question: "«Озық ойлы ұлт қалыптастыру» стратегиясында қоғамдық сананы жаңғыртудың үш басты тірегі ретінде не айқындалған?",
+                options: [
+                    "Ғылым, білім және мәдениет",
+                    "Сауда, қаржы және экспорт",
+                    "Шикізат, өндіріс және несие",
+                    "Логистика, транзит және автокөлік",
+                    "Банк жүйесі, валюта және салық"
+                ],
+                explanation: "Қоғамдық сананы жаңғырту мен озық ойлы ұлт қалыптастырудың үш негізгі тірегі — ғылым, білім және мәдениет."
+            },
+            {
+                id: 146,
+                question: "2026 жылғы Конституциялық реформа аясындағы институционалдық саяси жаңғырудың басты мақсаты не болып табылады?",
+                options: [
+                    "Биліктің өкілеттігін қайта бөлу, Құрылтайдың рөлін арттыру, халықтың мемлекеттік басқаруға қатысуын кеңейту",
+                    "Атқарушы биліктің шексіз диктатурасын орнату",
+                    "Барлық сайлау жүйелерінен бас тартып, мұрагерлік билік енгізу",
+                    "Жергілікті өзін-өзі басқару органдарын тарату",
+                    "Саяси партиялардың санын азайтып, бірпартиялық жүйеге көшу"
+                ],
+                explanation: "Конституциялық реформа билік тармақтары арасындағы тепе-теңдікті нығайтып, Құрылтай мен азаматтардың басқаруға қатысуын кеңейтуді көздейді."
+            },
+            {
+                id: 147,
+                question: "«Қазақстан-2050» Стратегиясының негізгі саяси-стратегиялық мақсаты қандай?",
+                options: [
+                    "Әлемнің ең дамыған 30 мемлекетінің қатарына кіретін бәсекеге қабілетті мемлекет пен Әділетті қоғам құру",
+                    "Тек шикізат өндіру мен экспорттаудың көлемін бес есе арттыру",
+                    "Халықаралық саясаттан толық оқшаулану",
+                    "Тек әскери армияның санын көбейту",
+                    "Валюта бағамын мемлекеттік бақылаумен бекіту"
+                ],
+                explanation: "«Қазақстан-2050» Стратегиясының басты мақсаты — әлемнің ең дамыған 30 елінің қатарына ену және әділетті қоғам құру."
+            },
+            {
+                id: 148,
+                question: "Саяси шиеленістердің (конфликтілердің) динамикасындағы негізгі кезеңдер тізбегі қайсысы?",
+                options: [
+                    "Шиеленіс алды (латентті) кезең → ашық қақтығыс (эскалация) → деэскалация → шиеленісті реттеу және шешу",
+                    "Соғыс жариялау → келіссөз жүргізу → бейбіт келісімді бұзу",
+                    "Дауыс беру → заң енгізу → референдум өткізу",
+                    "Саяси партия құру → сайлаудан ұтылу → тарап кету",
+                    "Репрессия жүргізу → цензура орнату → карантин енгізу"
+                ],
+                explanation: "Саяси конфликт латентті (жасырын) кезеңнен басталып, эскалация, деэскалация және реттеу кезеңдерінен өтеді."
+            },
+            {
+                id: 149,
+                question: "Саяси шиеленістерді бейбіт жолмен реттеудің ең тиімді институционалдық механизмі не болып табылады?",
+                options: [
+                    "Келіссөздер жүргізу, компромисске келу, консенсус құру және заңды құқықтық процедураларды қолдану",
+                    "Оппоненттерге қарсы әскери күш пен репрессия қолдану",
+                    "Бұқаралық ақпарат құралдарын бұғаттау",
+                    "Барлық азаматтарды саяси құқықтарынан айыру",
+                    "Шешім қабылдауды белгісіз мерзімге тоқтату"
+                ],
+                explanation: "Қақтығыстарды бейбіт шешудің ең өркениетті тетіктері — келіссөздер, ымыра (компромисс), консенсус және құқықтық рәсімдер."
+            },
+            {
+                id: 150,
+                question: "Қазақстандағы этносаралық келісім мен бейбітшіліктің өзіндік моделі неге негізделген?",
+                options: [
+                    "«Бірлігіміз – әралуандықта» принципіне, барлық этностардың азаматтық теңдігі мен өзара құрметіне",
+                    "Бір этностың басқа этностардан үстемдік етуіне",
+                    "Шағын этностардың мәдениеті мен тілін шектеуге",
+                    "Барлық азаматтарды міндетті түрде шетелге көшіруге",
+                    "Этностық белгілер бойынша саяси автономиялар құруға"
+                ],
+                explanation: "Қазақстандық этносаралық келісім моделі «Бірлігіміз – әралуандықта» қағидаты мен барлық азаматтардың тең құқықтылығына негізделген."
+            },
+            {
+                id: 151,
+                question: "«Адал азамат» тұжырымдамасындағы Академиялық адалдық Кодексі студенттердің саяси мәдениетінде нені қамтамасыз етеді?",
+                options: [
+                    "Ғылыми адалдықты, плагиатқа нөлдік төзімділікті, академиялық парасаттылық пен ар-ождан тазалығын",
+                    "Шпаргалкалар мен бөгде техникалық құралдарды емтиханда еркін пайдалануды",
+                    "Бөтен авторлардың жұмысын сілтемесіз көшіріп алуды",
+                    "Оқытушыларды алдау арқылы жоғары бағаға қол жеткізуді",
+                    "Емтихан бағаларын коммерциялық негізде сатып алуды"
+                ],
+                explanation: "Академиялық адалдық кодексі плагиатқа төзбеушілікті, әділдік пен парасаттылық мәдениетін қалыптастырады."
+            },
+            {
+                id: 152,
+                question: "Саяси модернизация контекстіндегі азаматтық қоғам мен цифрлық мемлекеттің интеграциялануы қандай нәтиже береді?",
+                options: [
+                    "Мемлекеттік қызметтердің ашықтығын, бюрократияны азайтуды және «Халық үніне құлақ асатын мемлекет» принципін нығайтуды",
+                    "Бюрократиялық шенеуніктердің санын екі есе арттыруды",
+                    "Азаматтардың мемлекетке өтініш білдіру құқығын шектеуді",
+                    "Барлық мемлекеттік деректерді құпиясыздандыруды тоқтатуды",
+                    "Тек жекеменшік компаниялардың коммерциялық табысын еселеуді"
+                ],
+                explanation: "Цифрландыру мен азаматтық қоғамның өзара ықпалдастығы мемлекеттік басқарудың ашықтығын арттырып, бюрократияны азайтады."
+            },
+            {
+                id: 153,
+                question: "XVI ғасырда саясатты теологиялық түсіндіруден арылтып, оны зерттеудің өзегі етіп мемлекеттік билікті алу мен оны қолданудың әдістерін көрсеткен Қайта өрлеу дәуірінің ойшылы кім?",
+                options: [
+                    "Никколо Макиавелли",
+                    "Фома Аквинский",
+                    "Иммануил Кант",
+                    "Шарль Луи Монтескье",
+                    "Томас Гоббс"
+                ],
+                explanation: "Никколо Макиавелли саясаттануды діни-теологиялық түсініктерден бөліп, билік табиғатын дербес зерттеудің негізін салды."
+            },
+            {
+                id: 154,
+                question: "Саяси-философиялық айналымға «саяси мәдениет» ұғымын алғаш И. Гердер енгізген болса, бұл ұғымды саяси ғылымға нақты мазмұнда кірістірген саясаттанушы кім?",
+                options: [
+                    "Габриэль Алмонд",
+                    "Дэвид Истон",
+                    "Макс Вебер",
+                    "Карл Маркс",
+                    "Гаэтано Моска"
+                ],
+                explanation: "Габриэль Алмонд 1956 жылы «Салыстырмалы саяси жүйелер» мақаласында «саяси мәдениет» ұғымын саясаттануға жүйелі түрде енгізді."
+            },
+            {
+                id: 155,
+                question: "Саяси құбылыстарды бұрынғы, қазіргі және болашақтағы байланысын айқындай отырып, хронологиялық мезгілі бойынша қарастыратын зерттеу әдісі қандай?",
+                options: [
+                    "Тарихи әдіс",
+                    "Бихевиористік әдіс",
+                    "Салыстырмалы әдіс",
+                    "Социологиялық әдіс",
+                    "Нормативтік әдіс"
+                ],
+                explanation: "Тарихи әдіс саяси процестер мен институттарды уақыт ағымында, өткені мен бүгінінің сабақтастығында зерттейді."
+            },
+            {
+                id: 156,
+                question: "2026 жылғы 15 наурыздағы республикалық референдумда қабылданған жаңа Конституцияның 4-бабына сәйкес мемлекеттік биліктің бірден-бір бастауы және Егемендік иесі кім болып бекітілді?",
+                options: [
+                    "Қазақстан халқы",
+                    "ҚР Президенті",
+                    "ҚР Құрылтайы",
+                    "Конституциялық Сот",
+                    "Атқарушы Үкімет"
+                ],
+                explanation: "Конституцияның 4-бабына сәйкес мемлекеттік биліктің бірден-бір бастауы және егемендік иесі — Қазақстан халқы."
+            },
+            {
+                id: 157,
+                question: "2026 жылғы Конституциялық реформа бойынша Қазақстан Республикасының заң шығару билігін жүзеге асыратын бір палаталы жоғарғы өкілді орган – ҚР Құрылтайы неше депутаттан тұрады?",
+                options: [
+                    "145 депутат",
+                    "100 депутат",
+                    "180 депутат",
+                    "98 депутат",
+                    "120 депутат"
+                ],
+                explanation: "Жаңа Конституциялық модель бойынша бір палаталы жоғарғы заң шығарушы орган — ҚР Құрылтайы 145 депутаттан тұрады."
+            },
+            {
+                id: 158,
+                question: "2026 жылғы Конституциялық реформа бойынша Конституциялық бақылауды жүзеге асыратын Тәуелсіз орган – Конституциялық Соттың құрамы мен судьяларының өкілеттік мерзімі қандай?",
+                options: [
+                    "Төраға және 10 судья, өкілеттік мерзімі – 8 жыл (қайта тағайындалмайды)",
+                    "Төраға және 5 судья, өкілеттік мерзімі – 5 жыл",
+                    "Төраға және 15 судья, өкілеттік мерзімі – 10 жыл",
+                    "Төраға және 7 судья, өкілеттік мерзімі – 6 жыл (қайта тағайындалмайды)",
+                    "Төраға және 12 судья, өкілеттік мерзімі – 7 жыл"
+                ],
+                explanation: "Конституциялық Сот Төрағадан және 10 судьядан тұрады, олардың өкілеттік мерзімі 8 жылды құрайды (қайта тағайындалмайды)."
+            },
+            {
+                id: 159,
+                question: "Бұқара халықтың өзін-өзі тікелей ұйымдастыруға қабілеті жетпейтіндіктен, кез келген саяси ұйым уақыт өте келе шағын басқарушы топтың билігіне өтеді деген «олигархияның темірдей заңын» тұжырымдаған ғалым кім?",
+                options: [
+                    "Роберт Михельс",
+                    "Гаэтано Моска",
+                    "Вильфредо Парето",
+                    "Райт Миллс",
+                    "Жан-Жозеф Шварценберг"
+                ],
+                explanation: "Неміс саясаттанушысы Роберт Михельс кез келген ұйымда басқарушы топтың оқшаулану заңдылығын «олигархияның темірдей заңы» деп атады."
+            },
+            {
+                id: 160,
+                question: "Қоғамда бір элита екіншісін үздіксіз алмастырып, жаңарып отырады деген «элиталардың айналуы» (циркуляциясы) концепциясының авторы кім?",
+                options: [
+                    "Вильфредо Парето",
+                    "Гаэтано Моска",
+                    "Карл Маркс",
+                    "Макс Вебер",
+                    "Питер Шаран"
+                ],
+                explanation: "Италиялық әлеуметтанушы Вильфредо Парето билеуші топтардың алмасуын «элиталардың айналуы» (циркуляциясы) теориясымен түсіндірді."
+            },
+            {
+                id: 161,
+                question: "Саясаттану ғылымында «тоталитаризм» терминін алғаш рет саяси айналымға енгізіп, кейін оны саяси сөз қорына орнықтырған қай қайраткерлер?",
+                options: [
+                    "Джентиле мен Б. Муссолини",
+                    "А. Гитлер мен Й. Геббельс",
+                    "И. Сталин мен В. Ленин",
+                    "К. Маркс пен Ф. Энгельс",
+                    "Т. Гоббс мен Дж. Локк"
+                ],
+                explanation: "«Тоталитаризм» ұғымын алғаш итальян философы Джованни Джентиле тұжырымдап, Бенито Муссолини саяси лексиконға енгізді."
+            },
+            {
+                id: 162,
+                question: "Макс Вебер тұжырымдамасы бойынша саяси партиялар дамуының 3 негізгі кезеңінің хронологиялық реті қандай?",
+                options: [
+                    "Аристократиялық үйірмелер -> Саяси клубтар -> Бұқаралық партиялар",
+                    "Бұқаралық партиялар -> Саяси клубтар -> Аристократиялық үйірмелер",
+                    "Саяси клубтар -> Аристократиялық үйірмелер -> Бұқаралық партиялар",
+                    "Әмбебап партиялар -> Кадрлық партиялар -> Авангардтық партиялар",
+                    "Парламенттік партиялар -> Сайлаушылар партиясы -> Авангардтық партиялар"
+                ],
+                explanation: "М. Вебер саяси партиялардың эволюциясын аристократиялық үйірмелерден саяси клубтарға, одан бұқаралық партияларға өту ретімен сипаттады."
+            },
+            {
+                id: 163,
+                question: "Сайлауда дауыс беруге қатысқан сайлаушылардың 50%-дан астам (50% + 1) дауысын алған кандидат сайланған болып саналатын сайлау жүйесінің түрі қандай?",
+                options: [
+                    "Абсолюттік көпшілік мажоритарлық жүйесі",
+                    "Салыстырмалы көпшілік мажоритарлық жүйесі",
+                    "Пропорционалды сайлау жүйесі",
+                    "Аралас кумулятивтік жүйе",
+                    "Преференциалды сайлау жүйесі"
+                ],
+                explanation: "Абсолютті көпшілік мажоритарлық жүйесінде жеңіске жету үшін сайлаушылар дауысының 50% + 1 бөлігін жинау қажет."
+            },
+            {
+                id: 164,
+                question: "М. Дюверже жіктемесі бойынша мүшелер саны аз (сайлаушылардың 10%-ынан азы), бірақ партбилеті бар, жарна төлейтін, қатаң ішкі тәртіпке бағынатын партия түрі қалай аталады?",
+                options: [
+                    "Кадрлық партиялар",
+                    "Бұқаралық партиялар",
+                    "Әмбебап партиялар",
+                    "Сайлаушылар партиясы",
+                    "Қауымдастық партиялары"
+                ],
+                explanation: "Морис Дюверже саяси партияларды ұйымдық құрылымы мен мүшелік сипатына қарай кадрлық және бұқаралық деп екіге бөлді."
+            },
+            {
+                id: 165,
+                question: "Тар мағынадағы сайлау жүйесі ұғымы нені білдіреді?",
+                options: [
+                    "Кандидаттар немесе партиялар арасынан жеңімпаздарды анықтау, дауыстарды депутаттық мандаттарға айналдыру тәсілі мен ережелер жиынтығын",
+                    "Сайлау комиссияларын құру мен олардың ғимараттарын жабдықтау процесін",
+                    "Сайлау алдындағы БАҚ-тағы үгіт-насихат науқандарын қаржыландыру тәртібін",
+                    "Шетелдік бақылаушыларды тіркеу мен оларға виза беру ережелерін",
+                    "Сайлаушылардың тізімін жыл сайын нақтылап отыру процесін"
+                ],
+                explanation: "Тар мағынада сайлау жүйесі — дауыстарды есептеу және депутаттық мандаттарды бөлу ережелерінің жиынтығы."
+            },
+            {
+                id: 166,
+                question: "Билік үшін негізгі күрес екі ірі партия арасында жүретін екіпартиялық жүйе (бипартизм) қай елдерге тән?",
+                options: [
+                    "АҚШ мен Ұлыбритания",
+                    "Германия мен Италия",
+                    "Қытай мен Солтүстік Корея",
+                    "Франция мен Швейцария",
+                    "Жапония мен Швеция"
+                ],
+                explanation: "Классикалық екіпартиялық жүйе (бипартизм) АҚШ (Демократиялық және Республикалық) пен Ұлыбританияға (Консервативтік және Лейбористік) тән."
+            },
+            {
+                id: 167,
+                question: "Г. Алмонд мен С. Верба жіктемесі бойынша азаматтардың саяси өмірге белсенді араласуымен, саяси жүйеге заңды түрде әсер етуімен сипатталатын саяси мәдениет типі қалай аталады?",
+                options: [
+                    "Қатынасу (азаматтық) саяси мәдениеті",
+                    "Патриархалдық саяси мәдениет",
+                    "Бодандық саяси мәдениет",
+                    "Дәстүрлі-этностық мәдениет",
+                    "Шашыраңқы саяси мәдениет"
+                ],
+                explanation: "Қатысу (белсенділік) саяси мәдениетінде азаматтар саяси жүйеге қызығушылық танытып, сайлау мен саяси өмірге белсенді араласады."
+            },
+            {
+                id: 168,
+                question: "Адамның жеке бостандығын, заң алдындағы теңдікті, жеке меншік құқығын, нарықтық экономика мен саяси плюрализмді ең жоғары құндылық ретінде бекітетін дәстүрлі саяси идеология қайсысы?",
+                options: [
+                    "Либерализм",
+                    "Консерватизм",
+                    "Социализм",
+                    "Фашизм",
+                    "Анархизм"
+                ],
+                explanation: "Либерализм (лат. liberalis — еркін) жеке тұлғаның бостандығын, құқықтарын және нарықтық еркіндікті басты құндылық деп санайды."
+            },
+            {
+                id: 169,
+                question: "Саяси шиеленістерді шешудің екі тараптың өзара кешірімділік білдіріп, жол беруі арқылы ортақ келісім табу әдісі қалай аталады?",
+                options: [
+                    "Бейбіт мәмілеге келу (компромисс) әдісі",
+                    "Дау-жанжалдан қашқақтау әдісі",
+                    "Кейінге қалдыру әдісі",
+                    "Зорлық негізінде бітістіру әдісі",
+                    "Сегрегациялау әдісі"
+                ],
+                explanation: "Компромисс — тараптардың өзара жол беруі мен келісімге келуі арқылы қақтығысты шешу тәсілі."
+            },
+            {
+                id: 170,
+                question: "Қазақстан Республикасы жер көлемі бойынша БҰҰ-ға мүше мемлекеттер арасында және ТМД елдері ішінде тиісінше қандай орындарды иеленеді?",
+                options: [
+                    "БҰҰ-да 9-орын, ТМД-да 2-орын",
+                    "БҰҰ-да 1-орын, ТМД-да 1-орын",
+                    "БҰҰ-да 15-орын, ТМД-да 3-орын",
+                    "БҰҰ-да 5-орын, ТМД-да 2-орын",
+                    "БҰҰ-да 20-орын, ТМД-да 4-орын"
+                ],
+                explanation: "Қазақстан аумағы (2 724 900 км²) жөнінен әлемде 9-орын, ал ТМД елдері ішінде Ресейден кейін 2-орын алады."
+            },
+            {
+                id: 171,
+                question: "Қоғамдағы төзімсіздікке, озбырлыққа әкелетін саяси шиеленістердің шығу заңдылықтарын біліп, оларды реттеу және алдын алу жолдарын зерттейтін арнайы ғылыми сала қалай аталады?",
+                options: [
+                    "Конфликтология",
+                    "Элитология",
+                    "Геосаясат",
+                    "Социометрия",
+                    "Политиология"
+                ],
+                explanation: "Конфликтология — әлеуметтік және саяси қақтығыстардың пайда болу себептерін, дамуын және оларды реттеу жолдарын зерттейтін ғылым."
+            },
+            {
+                id: 172,
+                question: "Льюис Козер мектебі бойынша әлеуметтік және саяси шиеленістердің туындауына негізгі себеп болатын факторлар қайсысы?",
+                options: [
+                    "Құндылықтар, мәртебе, билік пен қаржы-қаражат үшін күрес",
+                    "Географиялық орта мен климаттың өзгеруі",
+                    "Адамдардың туа біткен психологиялық инстинктері",
+                    "Діни-мифологиялық наным-сенімдердің соқтығысуы",
+                    "Халықаралық ұйымдардың шешімдері"
+                ],
+                explanation: "Льюис Козер қақтығыстарды қоғамдағы құндылықтар, мәртебе, билік пен шектеулі ресурстар үшін күрестің нәтижесі ретінде қарастырды."
+            },
+            {
+                id: 173,
+                question: "Қазақстан Республикасының сыртқы саяси бағытының негізгі іргелі принциптеріне қайсысы жатады?",
+                options: [
+                    "Прагматизм, өзара тиімділік, бейбітшілік және көпвекторлылық",
+                    "Біржола оқшаулану (изоляционизм) саясаты",
+                    "Біржақты әскери-блоктық үстемдік жүргізу",
+                    "Шабуылдаушы әскери доктринаны іске асыру",
+                    "Идеологиялық диктатура орнату"
+                ],
+                explanation: "Қазақстанның сыртқы саясаты бейбітсүйгіштік, теңгерімділік, прагматизм және көпвекторлылық қағидаттарына негізделеді."
+            },
+            {
+                id: 174,
+                question: "Халықаралық қатынастар жүйесінде мемлекеттер арасындағы қатынастарды реттеуде ішкі мемлекеттік заңдардың орнына басты құрал ретінде не қызмет етеді?",
+                options: [
+                    "Халықаралық келісімшарттар, келісімдер мен нормалар",
+                    "Жекелеген мемлекеттердің ішкі қылмыстық кодекстері",
+                    "Дипломаттардың жекелеген ауызша нұсқаулары",
+                    "Мемлекеттік корпорациялардың ішкі ережелері",
+                    "Унитарлық мемлекеттердің конституциялары"
+                ],
+                explanation: "Халықаралық қатынастар егеменді мемлекеттер арасындағы халықаралық шарттар, конвенциялар мен халықаралық құқық нормалары арқылы реттеледі."
+            },
+            {
+                id: 175,
+                question: "XXI ғасырдағы геосаяси трансформациялар жағдайында халықаралық қатынастар жүйесінің ең басты әлеуметтік функциясы қандай?",
+                options: [
+                    "Халықаралық қатынастардың тұрақтылығы мен қауіпсіздігін қамтамасыз ету",
+                    "Барлық елдердің шекараларын біртұтас мемлекетке біріктіру",
+                    "Тек бір мемлекеттің экономикалық монополиясын орнату",
+                    "Әлемдік валюталарды бірыңғай долларға міндеттеу",
+                    "Халықаралық соттардың барлық өкілеттігін жою"
+                ],
+                explanation: "Жаһандық өзгерістер кезеңінде халықаралық қатынастар жүйесінің басты міндеті — бейбітшілікті, тұрақтылық пен қауіпсіздікті сақтау."
+            },
+            {
+                id: 176,
+                question: "Қазақстанның сыртқы саясатында Азия мен Еуропа бағыттарын тең ұстау шеңберінде Батыс елдері ішіндегі ең ірі сауда-экономикалық әріптестерінің бірі қайсысы?",
+                options: [
+                    "Еуропалық Одақ (ЕО)",
+                    "Африка одағы",
+                    "Латын Америкасы интеграциялық ассоциациясы",
+                    "Мұнай экспорттаушы елдер ұйымы (ОПЕК)",
+                    "Араб мемлекеттерінің лигасы"
+                ],
+                explanation: "Еуропалық Одақ — Қазақстанның негізгі сауда-экономикалық және инвестициялық серіктестерінің бірі."
+            },
+            {
+                id: 177,
+                question: "XXI ғасырдың қазіргі кезеңінде халықаралық қатынастар жүйесінде орын алып жатқан жаһандық геосаяси трансформацияның басты бағыты қандай?",
+                options: [
+                    "Көпполярлы әлем моделіне өту және қауіпсіздіктің жаңа архитектурасын құру",
+                    "Бірполярлы гегемониялық жүйені түпкілікті бекіту",
+                    "БҰҰ-ның барлық құрылымдарын біржолата тарату",
+                    "Халықаралық сауда-экономикалық байланыстарды толығымен тоқтату",
+                    "Барлық халықаралық ұйымдарды жабық әскери блоктарға айналдыру"
+                ],
+                explanation: "Қазіргі халықаралық қатынастар жүйесінде көпполярлы әлем тәртібіне көшу үрдісі басым."
+            },
+            {
+                id: 178,
+                question: "«Адал азамат» бірыңғай тәрбие бағдарламасының басты идеологиялық мақсаты қандай?",
+                options: [
+                    "Ұлттық және жалпыадамзаттық құндылықтарды бойына сіңірген, патриоттық сезімі жоғары, жауапты әрі адал азаматты қалыптастыру",
+                    "Тек халықаралық олимпиадалар мен спорттық жарыстардың жеңімпаздарын даярлау",
+                    "Оқушылар мен студенттердің тек шет тілдік білім деңгейін арттыру",
+                    "Білім алушыларды өндірістік бағдарламалау тілдеріне арнайы мамандандыру",
+                    "Тек қаржылық сауда мен бизнес жүргізу дағдыларын үйрету"
+                ],
+                explanation: "«Адал азамат» бағдарламасы ұлттық және жалпыадамзаттық құндылықтарға негізделген жауапты әрі отаншыл тұлға тәрбиелеуді көздейді."
+            },
+            {
+                id: 179,
+                question: "Мемлекет басшысы Қасым-Жомарт Тоқаев «Адал азамат» концепциясының негізгі өзегі ретінде қай қасиеттерді атап көрсетті?",
+                options: [
+                    "Адалдық, әділдік, жауапкершілік, заң үстемдігі, еңбекқорлық және отаншылдық",
+                    "Пассивтілік, патернализм және мемлекеттік көмекке ғана арқа сүйеу",
+                    "Тек жеке бастың басымдығы, эгоизм және бәсекелестерді ығыстыру",
+                    "Бюрократиялық кедергілерді көбейту және академиялық қулық",
+                    "Дәстүрлі құндылықтардан бас тартып, тек сыртқы мәдениетке еліктеу"
+                ],
+                explanation: "Мемлекет басшысы «Адал азамат» бейнесінің басты өзегі ретінде адалдық, әділдік, еңбекқорлық, жауапкершілік және отаншылдық қасиеттерін атады."
+            },
+            {
+                id: 180,
+                question: "«Адал азамат» бірыңғай тәрбие бағдарламасында айқындалған «Тәуелсіздік және Отаншылдық» құндылығы нені көздейді?",
+                options: [
+                    "Ел егемендігін құрметтеуді, ұлттық мүддені қорғауды және туған жерге деген сүйіспеншілікті білдіруді",
+                    "Тек басқа елдермен әскери-саяси конфронтацияға түсуді",
+                    "Халықаралық ынтымақтастықтан толық оқшаулануды",
+                    "Тек анонимді түрде саяси пікірсайыстар жүргізуді",
+                    "Тек мемлекеттік архив құжаттарын цифрландыруды"
+                ],
+                explanation: "«Тәуелсіздік және Отаншылдық» құндылығы мемлекет егемендігін қастерлеуге, ұлттық мүддені қорғауға және Отанға адал қызмет етуге бағытталған."
+            },
+            {
+                id: 181,
+                question: "«Адал азамат» бағдарламасындағы «Ұлттық мұра мен руханият» бағытының мақсаты неде?",
+                options: [
+                    "Тарихи-мәдени мұраны, ана тілін, дәстүрлерді құрметтеу және оны заманауи контекстте жаңғырту",
+                    "Барлық тарихи ескерткіштерді заманауи бұйымдармен алмастыру",
+                    "Тек ежелгі жазбаларды музей сақтаушыларына ғана оқыту",
+                    "Ұлттық киімдерді тек мереке күндері ғана киюге шектеу қою",
+                    "Басқа халықтардың мәдениетін толығымен жоққа шығару"
+                ],
+                explanation: "Бұл бағыт халқымыздың тарихи-мәдени мұрасын, ана тілі мен рухани дәстүрлерін сақтап, жаңғыртуды көздейді."
+            },
+            {
+                id: 182,
+                question: "«Адал азамат» тәрбие моделіндегі ақпараттық гигиена және цифрлық сауаттылық қандай дағдыны қалыптастырады?",
+                options: [
+                    "Ақпаратты сыни тұрғыдан бағалау, фейк жаңалықтарға сенбеу және интернетте киберэтиканы сақтау",
+                    "Әлеуметтік желілерде анонимді түрде араздық тудыратын жазбалар тарату",
+                    "Барлық цифрлық құрылғылардан толықтай бас тартып, ақпараттық оқшаулану",
+                    "Дереккөздерді тексермей кез келген ақпаратты бөлісу",
+                    "Авторлық құқықпен қорғалған бағдарламаларды заңсыз көшіру"
+                ],
+                explanation: "Ақпараттық гигиена жалған ақпаратты ажыратуға, дереккөздерді тексеруге және желіде мәдениетті қарым-қатынас орнатуға үйретеді."
+            },
+            {
+                id: 183,
+                question: "Мемлекет басшысының «Адал азамат» концепциясын алғаш рет кеңінен таныстырған Ұлттық құрылтайдың отырысы қай қалада өтті?",
+                options: [
+                    "Түркістан қаласында",
+                    "Алматы қаласында",
+                    "Астана қаласында",
+                    "Шымкент қаласында",
+                    "Өскемен қаласында"
+                ],
+                explanation: "2023 жылғы маусымда Түркістан қаласында өткен Ұлттық құрылтайдың екінші отырысында «Адал азамат» тұжырымдамасы кеңінен таныстырылды."
+            },
+            {
+                id: 184,
+                question: "Бірыңғай тәрбие бағдарламасы бойынша сыбайлас жемқорлыққа қарсы мәдениетті қалыптастырудың негізгі нәтижесі қандай болуы тиіс?",
+                options: [
+                    "Жемқорлықтың кез келген көрінісіне төзбеушілік пен парасаттылық атмосферасын орнату",
+                    "Бюрократиялық кедергілер мен пара беру тәсілдерін жасыру",
+                    "Тек антикоррупциялық комитеттің есептерін көбейту",
+                    "Азаматтардың құқықтық білім деңгейін төмендету",
+                    "Мемлекеттік қызметшілердің ашықтығын шектеу"
+                ],
+                explanation: "Сыбайлас жемқорлыққа қарсы мәдениет қоғамда кез келген заңсыздыққа нөлдік төзімділік пен парасаттылықты орнықтыруға бағытталған."
+            },
+            {
+                id: 185,
+                question: "«Адал азамат» бірыңғай тәрбие бағдарламасының соңғы мақсатты нәтижесі – түлек бейнесі қандай?",
+                options: [
+                    "Әділетті Қазақстанның отаншыл, бәсекеге қабілетті, адал әрі жауапты азаматы",
+                    "Тек тар бейінді техникалық орындаушы",
+                    "Қоғамдық өмірден оқшауланған орындаушы",
+                    "Тек қаржылық спекуляциямен айналысатын кәсіпкер",
+                    "Академиялық талаптарды орындамайтын пассивті тұлға"
+                ],
+                explanation: "Бағдарламаның түпкі мақсаты — Әділетті Қазақстанның отаншыл, бәсекеге қабілетті, адал әрі жауапты азаматын тәрбиелеу."
+            },
+            {
+                id: 186,
+                question: "Жаңа Конституция бойынша Қазақстан Республикасының заң шығару билігін жүзеге асыратын бір палаталы жоғарғы өкілді орган қалай аталады?",
+                options: [
+                    "Құрылтай",
+                    "Мажоритарлық Сенат",
+                    "Мемлекеттік Дума",
+                    "Халықтық Конгресс",
+                    "Мемлекеттік Кеңес"
+                ],
+                explanation: "Жаңа Конституциялық модельге сәйкес бір палаталы жоғарғы заң шығарушы өкілді орган «Құрылтай» деп аталады."
+            },
+            {
+                id: 187,
+                question: "Жаңа конституциялық модельге сәйкес, Құрылтай депутаттарының сандық құрамы, өкілеттік мерзімі және сайлау жүйесі қандай болып айқындалған?",
+                options: [
+                    "Біртұтас жалпыұлттық сайлау округі бойынша пропорциялы өкілдік жүйе негізінде 5 жылға сайланатын 145 депутат",
+                    "Тек мажоритарлық жүйе негізінде 3 жылға сайланатын 100 депутат",
+                    "Аралас сайлау жүйесімен 6 жылға сайланатын 200 депутат",
+                    "Тек облыстық мәслихаттардан тағайындалатын 90 депутат",
+                    "Президент Жарлығымен 4 жылға тікелей бекітілетін 120 депутат"
+                ],
+                explanation: "Құрылтайдың 145 депутаты біртұтас жалпыұлттық сайлау округі бойынша пропорционалды жүйемен 5 жыл мерзімге сайланады."
+            },
+            {
+                id: 188,
+                question: "Жаңа Конституция негізінде атқарушы билік жүйесінде қай жаңа мемлекеттік институт құрылды?",
+                options: [
+                    "Вице-Президент институты",
+                    "Мемлекеттік канцлер институты",
+                    "Бас губернатор институты",
+                    "Жоғарғы комиссар институты",
+                    "Президенттік Кеңес төрағасы институты"
+                ],
+                explanation: "Жаңа Конституция негізінде мемлекеттік басқару жүйесінде Вице-Президент институты енгізілді."
+            },
+            {
+                id: 189,
+                question: "Халық мүддесін білдіретін, заң жобаларын енгізуге және референдум тағайындау туралы бастама көтеруге құқылы жоғары консультативтік орган қалай аталады?",
+                options: [
+                    "Қазақстан Халық Кеңесі",
+                    "Орталық Атқару Комитеті",
+                    "Мемлекеттік Жоспарлау Комиссиясы",
+                    "Азаматтық Альянс Президиумы",
+                    "Ұлттық Экономикалық Палата"
+                ],
+                explanation: "Қазақстан Халық Кеңесі — заң жобаларын енгізуге және референдум тағайындау жөнінде бастама көтеруге құқылы жоғары консультативтік орган."
+            },
+            {
+                id: 190,
+                question: "Жаңа Конституция бойынша Қазақстан Республикасы Президентінің өкілеттік мерзімі және сайлану реті қалай белгіленген?",
+                options: [
+                    "Қайта сайлану құқығынсыз 7 жыл мерзімге бір рет қана сайланады",
+                    "5 жыл мерзімге қатардан екі рет сайлану мүмкіндігімен",
+                    "4 жыл мерзімге шексіз рет сайлану құқығымен",
+                    "6 жыл мерзімге Құрылтай депутаттарының дауыс беруі арқылы",
+                    "10 жыл мерзімге референдум шешімімен ұзарту құқығымен"
+                ],
+                explanation: "Конституциялық норма бойынша Қазақстан Республикасының Президенті қайта сайлану құқығынсыз 7 жылдық бір мерзімге ғана сайланады."
+            },
+            {
+                id: 191,
+                question: "Жаңа Конституцияда озық ойлы ұлт болуға ықпал ететін ішкі саясаттың басты үш тірегі ретінде не жарияланды?",
+                options: [
+                    "Ғылым, білім және мәдениет",
+                    "Сауда, қаржы және коммерция",
+                    "Шикізат, өндіріс және миграция",
+                    "Автоматизация, логистика және туризм",
+                    "Экспорт, несиелендіру және банк жүйесі"
+                ],
+                explanation: "Адами капиталды дамыту мен озық ойлы ұлт қалыптастырудың басты үш тірегі ретінде ғылым, білім және мәдениет бекітілді."
+            },
+            {
+                id: 192,
+                question: "Жаңа Конституция аясында цифрлық технологиялар дәуіріне байланысты азаматтардың қай құқығы алғаш рет конституциялық деңгейде қорғауға алынды?",
+                options: [
+                    "Цифрлық ортадағы дербес деректерді заңсыз жинаудан, өңдеуден, сақтаудан қорғау және электрондық хабарламалар құпиялығы",
+                    "Әлеуметтік желілерде анонимді түрде кез келген ақпаратты араздық қоздырып тарату құқығы",
+                    "Компьютерлік бағдарламалардың кодын авторлық рұқсатсыз еркін көшіру құқығы",
+                    "Мемлекеттік органдардың серверлеріне тосқауылсыз хакерлік шабуыл жасау құқығы",
+                    "Интернет ресурстарын коммерциялық мақсатта шектеусіз бұғаттау құқығы"
+                ],
+                explanation: "Жаңа Конституцияда цифрлық ортадағы дербес деректерді қорғау және электрондық коммуникациялар құпиясына құқық конституциялық кепілдікке ие болды."
+            },
+            {
+                id: 193,
+                question: "Жаңа Конституцияда қай саладағы еркіндік сөз бостандығымен қатар академиялық бостандық пен зерттеу қызметін қорғаудың негізі ретінде бекітілді?",
+                options: [
+                    "Ғылыми, техникалық және көркем шығармашылық бостандығы",
+                    "Коммерциялық монополия орнату еркіндігі",
+                    "Діни негізде саяси партиялар құру еркіндігі",
+                    "Шетелдік заңды тұлғалардан саяси қаржыландыру алу еркіндігі",
+                    "Міндетті мемлекеттік цензура орнату еркіндігі"
+                ],
+                explanation: "Ғылыми, техникалық және көркем шығармашылық еркіндігі сөз бостандығымен қатар академиялық еркіндік пен зерттеулерді қорғаудың негізі."
+            },
+            {
+                id: 194,
+                question: "Жаңа Конституцияда мемлекеттік басқару мен билік жүйесінің ішкі саяси формуласы ретінде қай қағидат бекітілді?",
+                options: [
+                    "«Күшті Президент – Ықпалды Құрылтай – Есеп беретін Үкімет»",
+                    "«Орталықтандырылған абсолютті монополия»",
+                    "«Шексіз Парламентаризм – Әлсіз Президент»",
+                    "«Әкімшілік-анархиялық өзін-өзі басқару»",
+                    "«Ведомстволық корпоративтік модель»"
+                ],
+                explanation: "Мемлекеттік билік тармақтарының өзара іс-қимыл формуласы — «Күшті Президент – Ықпалды Құрылтай – Есеп беретін Үкімет»."
+            },
+            {
+                id: 195,
+                question: "Жаңа Конституцияда неке мен отбасын қорғауға қатысты қай норма негізгі құндылық ретінде бекітілген?",
+                options: [
+                    "Некенің ерікті және тең құқықты ер мен әйелдің одағы ретінде мемлекет тарапынан тіркелуі",
+                    "Некенің азаматтардың келісімінсіз міндетті түрде қиылуы",
+                    "Некені тек діни ұйымдардың орталықтарында тіркеу",
+                    "Некені тек мүліктік келісімшарт негізінде уақытша жасасу",
+                    "Некені мемлекеттік тіркеуден толық босату"
+                ],
+                explanation: "Конституция некені ер мен әйелдің ерікті әрі тең құқықты одағы ретінде мемлекеттік тіркеу және отбасын қорғау нормасын бекітеді."
+            },
+            {
+                id: 196,
+                question: "Қазақстан Республикасында саяси партиялар мен кәсіподақтардың қызметіне байланысты конституциялық деңгейде қандай тыйым салынған?",
+                options: [
+                    "Діни негіздегі саяси партияларға, басқа мемлекеттің партияларына және шетелдік қаржыландыруға тыйым салынады",
+                    "Барлық азаматтарға саяси партияларға кіруге тыйым салынады",
+                    "Партиялардың сайлауға қатысуына тыйым салынады",
+                    "Жоғары оқу орындары студенттерінің қоғамдық ұйымдарға мүше болуына тыйым салынады",
+                    "Коммерциялық емес ұйымдардың азаматтық бастамалар көтеруіне тыйым салынады"
+                ],
+                explanation: "Конституция бойынша діни негізде партия құруға, өзге елдердің партияларының қызметіне және партияларды шетелден қаржыландыруға тыйым салынған."
+            },
+            {
+                id: 197,
+                question: "Жаңа Конституция бойынша Жоғарғы Сот судьялары қай органның немесе лауазымды тұлғаның ұсынуымен сайланады?",
+                options: [
+                    "Жоғары Сот Кеңесінің ұсынымы негізінде ҚР Президентінің ұсынуымен Құрылтай сайлайды",
+                    "Тек Әділет министрлігінің бұйрығымен тағайындалады",
+                    "Жергілікті мәслихаттардың шешімімен бекітіледі",
+                    "Тек халықаралық арбитраж сотымен таңдалады",
+                    "Орталық сайлау комиссиясының лотереясы арқылы анықталады"
+                ],
+                explanation: "Жоғарғы Сот судьяларын Жоғары Сот Кеңесінің ұсынымы негізінде ҚР Президентінің ұсынуымен Құрылтай сайлайды."
+            },
+            {
+                id: 198,
+                question: "Жаңа Конституцияда жер мен табиғи ресурстарға меншік құқығы қалай баяндалған?",
+                options: [
+                    "Жер және оның қойнауы, су көздері, өсімдіктер мен жануарлар дүниесі халыққа тиесілі; халық атынан меншік құқығын мемлекет жүзеге асырады",
+                    "Жер мен оның қойнауы тек шетелдік корпорациялардың жеке меншігі болып табылады",
+                    "Табиғи ресурстар тек жергілікті органдардың коммерциялық меншігінде болады",
+                    "Жерге мемлекеттік деңгейде ешқандай меншік түрі танылмайды",
+                    "Табиғи ресурстар тек жеке банктердің кепілдік қорын құрайды"
+                ],
+                explanation: "Жер мен табиғи байлықтар Қазақстан халқына тиесілі, ал халық атынан меншік құқығын мемлекет жүзеге асырады."
+            },
+            {
+                id: 199,
+                question: "Конституцияға өзгерістер мен толықтырулар енгізудің негізгі заңды тәртібі қандай болып белгіленген?",
+                options: [
+                    "Президенттің, Құрылтайдың, Үкіметтің немесе Қазақстан Халық Кеңесінің бастамасымен жалпыхалықтық референдумда енгізіледі",
+                    "Тек Үкіметтің қаулысымен шешіледі",
+                    "Тек Конституциялық Соттың ішкі шешімімен енгізіледі",
+                    "Тек халықаралық ұйымдардың келісімімен өзгереді",
+                    "Жергілікті әкімдіктердің біріккен мәжілісінде қабылданады"
+                ],
+                explanation: "Конституцияға өзгерістер мен толықтырулар уәкілетті субъектілердің бастамасымен жалпыхалықтық референдум арқылы енгізіледі."
+            },
+            {
+                id: 200,
+                question: "Конституциялық реформа аясында заң үстемдігі мен қоғамдық қауіпсіздікті қамтамасыз ететін ішкі саяси негізгі идеологиялық концепция қалай аталады?",
+                options: [
+                    "«Әділетті Қазақстан: Заң мен Тәртіп»",
+                    "«Бюрократиялық бақылау және шектеу»",
+                    "«Экономикалық оқшаулану мен либерализаторлық»",
+                    "«Формальды-әкімшілік реформалау»",
+                    "«Технократиялық орталықтандыру»"
+                ],
+                explanation: "Заң үстемдігі мен қоғамдық қауіпсіздікті қамтамасыз ететін ішкі саяси басты тұжырымдама — «Әділетті Қазақстан: Заң мен Тәртіп»."
+            }
+        ];
+
+        const STORAGE_KEY = 'sayasattanu_quiz_custom_kk_v2';
+        const MAX_LIVES = 3;
+
+        // Сұрақтар базасын жүктеу
+        let questionsBank = loadQuestionsBank();
+
+        // Ағымдағы ойын күйі
+        let sessionQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let correctCount = 0;
+        let streak = 0;
+        let maxStreak = 0;
+        let lives = MAX_LIVES;
+        let gameMode = 'lives'; // 'lives' | 'training'
+        let isShuffledOrder = false;
+        let isAnswered = false;
+        let mistakesLog = [];
+
+        function updateCountBadges() {
+            const total = questionsBank.length;
+            const headerBadge = document.getElementById('header-badge-count');
+            const startTotal = document.getElementById('start-total-count');
+            const packAllTitle = document.getElementById('pack-all-title');
+            if (headerBadge) headerBadge.textContent = `Барлығы ${total} сұрақ`;
+            if (startTotal) startTotal.textContent = total;
+            if (packAllTitle) packAllTitle.textContent = `📚 Барлығы (1–${total})`;
+        }
+
+        function loadQuestionsBank() {
+            try {
+                const saved = safeGetStorage(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        return [...BASE_QUESTIONS, ...parsed];
+                    }
+                }
+            } catch (e) {
+                console.warn('Жадты оқу қатесі:', e);
+            }
+            return [...BASE_QUESTIONS];
+        }
+
+        function saveCustomQuestions() {
+            try {
+                const customOnly = questionsBank.slice(BASE_QUESTIONS.length);
+                safeSetStorage(STORAGE_KEY, JSON.stringify(customOnly));
+            } catch (e) {
+                console.warn('Жадқа сақтау мүмкін болмады:', e);
+            }
+        }
+
+        // Фишер — Йетс алгоритмімен кездейсоқ араластыру
+        function shuffleFisherYates(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // Жаңа ойынды бастау
+        function startGame({ customList = null, forceShuffle = null } = {}) {
+            const modeRadio = document.querySelector('input[name="game-mode"]:checked');
+            gameMode = modeRadio ? modeRadio.value : 'lives';
+
+            const orderRadio = document.querySelector('input[name="question-order"]:checked');
+            isShuffledOrder = forceShuffle !== null
+                ? forceShuffle
+                : (orderRadio ? orderRadio.value === 'shuffled' : false);
+
+            if (customList && customList.length > 0) {
+                sessionQuestions = isShuffledOrder ? shuffleFisherYates(customList) : [...customList];
+            } else {
+                const packRadio = document.querySelector('input[name="question-pack"]:checked');
+                const selectedPack = packRadio ? packRadio.value : 'new_101_200';
+
+                let sourceList = [];
+                if (selectedPack === 'new_101_200') {
+                    sourceList = questionsBank.slice(100, 200);
+                } else if (selectedPack === 'range_1_50') {
+                    sourceList = questionsBank.slice(0, 50);
+                } else if (selectedPack === 'range_51_100') {
+                    sourceList = questionsBank.slice(50, 100);
+                } else if (selectedPack === 'range_101_150') {
+                    sourceList = questionsBank.slice(100, 150);
+                } else if (selectedPack === 'range_151_200') {
+                    sourceList = questionsBank.slice(150, 200);
+                } else if (selectedPack === 'random15') {
+                    sourceList = shuffleFisherYates(questionsBank).slice(0, Math.min(15, questionsBank.length));
+                } else if (selectedPack === 'random30') {
+                    sourceList = shuffleFisherYates(questionsBank).slice(0, Math.min(30, questionsBank.length));
+                } else {
+                    sourceList = [...questionsBank];
+                }
+
+                sessionQuestions = isShuffledOrder ? shuffleFisherYates(sourceList) : sourceList;
+            }
+
+            currentIndex = 0;
+            score = 0;
+            correctCount = 0;
+            streak = 0;
+            maxStreak = 0;
+            lives = MAX_LIVES;
+            mistakesLog = [];
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+
+            document.getElementById('total-num').textContent = sessionQuestions.length;
+            updateStatsUI();
+            renderQuestion();
+        }
+
+        function restartCurrentRound() {
+            startGame({ forceShuffle: true });
+        }
+
+        function startMistakesRetry() {
+            if (mistakesLog.length === 0) return;
+            startGame({ customList: [...mistakesLog], forceShuffle: true });
+        }
+
+        function quitToMenu() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+            updateCountBadges();
+        }
+
+        // Жоғарғы ұпай, өмір және серия көрсеткіштерін жаңарту
+        function updateStatsUI() {
+            document.getElementById('score').textContent = score;
+            const livesEl = document.getElementById('lives-display');
+            if (gameMode === 'lives') {
+                livesEl.classList.remove('hidden');
+                const hearts = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, MAX_LIVES - lives));
+                livesEl.textContent = hearts;
+            } else {
+                livesEl.classList.add('hidden');
+            }
+
+            const streakBadge = document.getElementById('streak-badge');
+            if (streak >= 2) {
+                streakBadge.classList.remove('hidden');
+                streakBadge.classList.add('flex');
+                document.getElementById('streak-count').textContent = streak;
+            } else {
+                streakBadge.classList.add('hidden');
+                streakBadge.classList.remove('flex');
+            }
+        }
+
+        // Ағымдағы сұрақты көрсету және жауаптарды араластыру
+        function renderQuestion() {
+            isAnswered = false;
+            const qData = sessionQuestions[currentIndex];
+            const totalInSession = sessionQuestions.length;
+
+            document.getElementById('current-num').textContent = currentIndex + 1;
+            const progressPercent = (currentIndex / totalInSession) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+            const docNumBadge = document.getElementById('doc-question-num');
+            if (docNumBadge) {
+                const origId = qData.id || (currentIndex + 1);
+                docNumBadge.textContent = `Құжаттағы № ${origId} / ${questionsBank.length}`;
+            }
+
+            document.getElementById('question-text').textContent = qData.question;
+
+            const feedbackBox = document.getElementById('feedback-box');
+            feedbackBox.classList.add('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+
+            // 0-индекстегі жауап — дұрыс жауап, оны қалғандарымен араластырамыз
+            const mappedOptions = qData.options.map((text, idx) => ({
+                text: text,
+                isCorrect: idx === 0
+            }));
+
+            const shuffledOptions = shuffleFisherYates(mappedOptions);
+            const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            shuffledOptions.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'option-btn w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-teal-500 hover:bg-teal-50/30 flex items-center gap-3.5 group';
+                btn.dataset.correct = opt.isCorrect ? 'true' : 'false';
+                btn.dataset.index = idx;
+
+                btn.innerHTML = `
+                    <span class="letter-badge w-8 h-8 rounded-xl bg-slate-100 group-hover:bg-teal-600 group-hover:text-white text-slate-700 font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 transition-colors">
+                        ${letters[idx] || idx + 1}
+                    </span>
+                    <span class="font-medium text-slate-800 text-sm sm:text-base leading-snug">${escapeHtml(opt.text)}</span>
+                `;
+
+                btn.onclick = () => selectAnswer(btn, opt.isCorrect, qData);
+                container.appendChild(btn);
+            });
+        }
+
+        // Жауапты тексеру
+        function selectAnswer(selectedBtn, isCorrect, qData) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const allBtns = document.querySelectorAll('#options-container button');
+            const feedbackBox = document.getElementById('feedback-box');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackText = document.getElementById('feedback-text');
+
+            allBtns.forEach(btn => {
+                btn.disabled = true;
+                const badge = btn.querySelector('.letter-badge');
+
+                if (btn.dataset.correct === 'true') {
+                    btn.classList.remove('border-slate-200', 'bg-white', 'hover:border-teal-500');
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-950');
+                    badge.classList.remove('bg-slate-100', 'text-slate-700');
+                    badge.classList.add('bg-emerald-600', 'text-white');
+                } else if (btn === selectedBtn && !isCorrect) {
+                    btn.classList.remove('border-slate-200', 'bg-white');
+                    btn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-950', 'animate-shake');
+                    badge.classList.remove('bg-slate-100', 'text-slate-700');
+                    badge.classList.add('bg-rose-600', 'text-white');
+                } else {
+                    btn.classList.add('opacity-55');
+                }
+            });
+
+            if (isCorrect) {
+                correctCount++;
+                streak++;
+                if (streak > maxStreak) maxStreak = streak;
+                const bonus = streak >= 3 ? 5 : 0;
+                score += (10 + bonus);
+
+                feedbackBox.className = 'mt-5 p-4 rounded-2xl border border-emerald-200 bg-emerald-50/90 text-sm animate-pop';
+                feedbackIcon.textContent = '✅';
+                feedbackTitle.textContent = bonus > 0
+                    ? `Дұрыс! +${10 + bonus} ұпай (қатарынан серия сыйақысы 🔥)`
+                    : 'Дұрыс! +10 ұпай';
+                feedbackTitle.className = 'font-bold text-sm sm:text-base mb-1 text-emerald-800';
+            } else {
+                streak = 0;
+                if (!mistakesLog.some(m => m.id === qData.id && m.question === qData.question)) {
+                    mistakesLog.push(qData);
+                }
+
+                if (gameMode === 'lives') {
+                    lives--;
+                }
+
+                feedbackBox.className = 'mt-5 p-4 rounded-2xl border border-rose-200 bg-rose-50/90 text-sm animate-pop';
+                feedbackIcon.textContent = '❌';
+                feedbackTitle.textContent = gameMode === 'lives'
+                    ? `Қате жауап! Қалған өмір саны: ${Math.max(0, lives)}`
+                    : 'Қате жауап! Дұрыс нұсқа жасыл түспен белгіленді.';
+                feedbackTitle.className = 'font-bold text-sm sm:text-base mb-1 text-rose-800';
+            }
+
+            const explanationBody = qData.explanation || `Дұрыс жауап: «${qData.options[0]}».`;
+            feedbackText.innerHTML = `<span class="font-bold text-slate-800">Түсіндірме:</span> ${escapeHtml(explanationBody)}`;
+            feedbackBox.classList.remove('hidden');
+            updateStatsUI();
+
+            const nextBtn = document.getElementById('next-btn');
+            const nextLabel = document.getElementById('next-btn-label');
+
+            if (gameMode === 'lives' && lives <= 0) {
+                nextLabel.textContent = 'Нәтижені көру →';
+            } else if (currentIndex + 1 >= sessionQuestions.length) {
+                nextLabel.textContent = 'Тестті аяқтау →';
+            } else {
+                nextLabel.textContent = 'Келесі сұрақ →';
+            }
+            nextBtn.classList.remove('hidden');
+        }
+
+        // Келесі сұраққа өту
+        function nextQuestion() {
+            if (gameMode === 'lives' && lives <= 0) {
+                showResults(true);
+                return;
+            }
+
+            currentIndex++;
+            if (currentIndex < sessionQuestions.length) {
+                renderQuestion();
+            } else {
+                showResults(false);
+            }
+        }
+
+        // Қорытынды нәтижелер экраны
+        function showResults(isGameOverByLives = false) {
+            document.getElementById('progress-bar').style.width = '100%';
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            const answeredTotal = isGameOverByLives ? (currentIndex + 1) : sessionQuestions.length;
+            const percent = answeredTotal > 0 ? Math.round((correctCount / answeredTotal) * 100) : 0;
+
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-correct').textContent = `${correctCount}/${answeredTotal}`;
+            document.getElementById('final-percent').textContent = `${percent}%`;
+            document.getElementById('final-streak').textContent = maxStreak;
+
+            const emoji = document.getElementById('result-emoji');
+            const rankBadge = document.getElementById('result-rank-badge');
+            const heading = document.getElementById('result-heading');
+            const message = document.getElementById('result-message');
+
+            if (isGameOverByLives) {
+                emoji.textContent = '💔';
+                rankBadge.textContent = 'Қайта талпынып көріңіз';
+                heading.textContent = 'Өмір таусылды!';
+                message.textContent = `Сіз ${answeredTotal} сұрақтың ${correctCount}-іне дұрыс жауап бердіңіз. Қателерді қайталап, қайта ойнап көріңіз!`;
+            } else if (percent === 100) {
+                emoji.textContent = '👑';
+                rankBadge.textContent = 'Саясаттану профессоры';
+                heading.textContent = 'Мінсіз нәтиже!';
+                message.textContent = 'Бірде-бір қате жібермей, барлық сұраққа дұрыс жауап бердіңіз!';
+            } else if (percent >= 80) {
+                emoji.textContent = '🏆';
+                rankBadge.textContent = 'Үздік сарапшы';
+                heading.textContent = 'Жоғары деңгей!';
+                message.textContent = 'Саясаттану теориясы мен саяси жүйелерді өте жақсы меңгергенсіз!';
+            } else if (percent >= 50) {
+                emoji.textContent = '👍';
+                rankBadge.textContent = 'Жас зерттеуші';
+                heading.textContent = 'Жақсы бастама!';
+                message.textContent = 'Жаман емес, дегенмен кейбір тақырыптарды пысықтау қажет.';
+            } else {
+                emoji.textContent = '📚';
+                rankBadge.textContent = 'Дайындық кезеңі';
+                heading.textContent = 'Көбірек жаттығу керек';
+                message.textContent = 'Төмендегі қателермен жұмыс бөлімін қарап шығып, қайта тапсырыңыз!';
+            }
+
+            const mistakesSection = document.getElementById('mistakes-section');
+            const mistakesList = document.getElementById('mistakes-list');
+            const retryBtn = document.getElementById('retry-mistakes-btn');
+
+            if (mistakesLog.length > 0) {
+                mistakesSection.classList.remove('hidden');
+                retryBtn.classList.remove('hidden');
+                document.getElementById('mistakes-count-badge').textContent = mistakesLog.length;
+
+                mistakesList.innerHTML = mistakesLog.map((m) => `
+                    <div class="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-100 text-xs sm:text-sm">
+                        <div class="text-[11px] font-bold text-rose-600 mb-0.5">Құжаттағы № ${m.id}</div>
+                        <div class="font-bold text-slate-800 mb-1">${escapeHtml(m.question)}</div>
+                        <div class="text-emerald-700 font-semibold mb-1">✓ Дұрыс жауап: ${escapeHtml(m.options[0])}</div>
+                        <div class="text-slate-600 text-xs leading-relaxed">${escapeHtml(m.explanation)}</div>
+                    </div>
+                `).join('');
+            } else {
+                mistakesSection.classList.add('hidden');
+                retryBtn.classList.add('hidden');
+            }
+        }
+
+        // Пернетақта арқылы басқару (1–5, A–E, Enter)
+        document.addEventListener('keydown', (e) => {
+            const quizVisible = !document.getElementById('quiz-screen').classList.contains('hidden');
+            const modalVisible = !document.getElementById('add-modal').classList.contains('hidden');
+            if (!quizVisible || modalVisible) return;
+
+            const key = e.key.toUpperCase();
+            const mapKeys = { '1': 0, 'A': 0, 'Ф': 0, '2': 1, 'B': 1, 'И': 1, '3': 2, 'C': 2, 'С': 2, '4': 3, 'D': 3, 'В': 3, '5': 4, 'E': 4, 'У': 4 };
+
+            if (!isAnswered && key in mapKeys) {
+                const btns = document.querySelectorAll('#options-container button');
+                const targetBtn = btns[mapKeys[key]];
+                if (targetBtn && !targetBtn.disabled) {
+                    targetBtn.click();
+                }
+            } else if (isAnswered && (e.key === 'Enter' || e.key === ' ')) {
+                const nextBtn = document.getElementById('next-btn');
+                if (!nextBtn.classList.contains('hidden')) {
+                    e.preventDefault();
+                    nextBtn.click();
+                }
+            }
+        });
+
+        // --- СҰРАҚТАР ҚОСУ МОДАЛДЫ ТЕРЕЗЕСІ ---
+        function openAddModal() {
+            document.getElementById('add-modal').classList.remove('hidden');
+        }
+
+        function closeAddModal() {
+            document.getElementById('add-modal').classList.add('hidden');
+        }
+
+        function switchModalTab(tab) {
+            const parserTab = document.getElementById('modal-tab-parser');
+            const manualTab = document.getElementById('modal-tab-manual');
+            const parserBtn = document.getElementById('tab-parser-btn');
+            const manualBtn = document.getElementById('tab-manual-btn');
+
+            if (tab === 'parser') {
+                parserTab.classList.remove('hidden');
+                manualTab.classList.add('hidden');
+                parserBtn.className = 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white text-teal-800 shadow-sm transition';
+                manualBtn.className = 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-800 transition';
+            } else {
+                manualTab.classList.remove('hidden');
+                parserTab.classList.add('hidden');
+                manualBtn.className = 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white text-teal-800 shadow-sm transition';
+                parserBtn.className = 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-800 transition';
+            }
+        }
+
+        // <question> және <variant> тегтерін тану
+        function handleBulkParse() {
+            const raw = document.getElementById('bulk-parse-input').value.trim();
+            if (!raw) {
+                showToast('Сұрақтар мәтінін енгізу өрісіне қойыңыз.', 'error');
+                return;
+            }
+
+            const blocks = raw.split(/<question>/i).map(b => b.trim()).filter(Boolean);
+            let addedCount = 0;
+
+            blocks.forEach(block => {
+                const parts = block.split(/<variant>/i).map(p => p.trim()).filter(Boolean);
+                if (parts.length >= 2) {
+                    const qText = parts[0].replace(/\s+/g, ' ');
+                    const opts = parts.slice(1).map(v => v.replace(/\s+/g, ' '));
+                    questionsBank.push({
+                        id: questionsBank.length + 1,
+                        question: qText,
+                        options: opts,
+                        explanation: `Құжат бойынша дұрыс жауап: «${opts[0]}».`
+                    });
+                    addedCount++;
+                }
+            });
+
+            if (addedCount === 0) {
+                showToast('Сұрақтар танылмады. <question> және <variant> тегтерінің бар-жоғын тексеріңіз.', 'error');
+                return;
+            }
+
+            saveCustomQuestions();
+            updateCountBadges();
+            document.getElementById('bulk-parse-input').value = '';
+            closeAddModal();
+            showToast(`Сәтті қосылған сұрақтар саны: ${addedCount}! Базада барлығы: ${questionsBank.length}.`, 'success');
+        }
+
+        // Бір сұрақты қолмен қосу
+        function handleManualAdd(event) {
+            event.preventDefault();
+            const qText = document.getElementById('new-q-text').value.trim();
+            const opts = [
+                document.getElementById('new-opt-0').value.trim(),
+                document.getElementById('new-opt-1').value.trim(),
+                document.getElementById('new-opt-2').value.trim(),
+                document.getElementById('new-opt-3').value.trim(),
+                document.getElementById('new-opt-4').value.trim()
+            ].filter(Boolean);
+
+            const exp = document.getElementById('new-q-exp').value.trim() || `Дұрыс жауап: «${opts[0]}».`;
+
+            questionsBank.push({
+                id: questionsBank.length + 1,
+                question: qText,
+                options: opts,
+                explanation: exp
+            });
+
+            saveCustomQuestions();
+            updateCountBadges();
+            event.target.reset();
+            closeAddModal();
+            showToast(`Жаңа сұрақ қосылды! Базада барлығы: ${questionsBank.length} сұрақ.`, 'success');
+        }
+
+        // Қосылған сұрақтарды қалпына келтіру
+        function resetCustomQuestions() {
+            safeRemoveStorage(STORAGE_KEY);
+            questionsBank = [...BASE_QUESTIONS];
+            updateCountBadges();
+            closeAddModal();
+            showToast(`База бастапқы ${BASE_QUESTIONS.length} сұраққа қайтарылды.`, 'info');
+        }
+
+        // Қалқымалы хабарлама (Toast)
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const text = document.getElementById('toast-message');
+            text.textContent = msg;
+
+            box.className = 'mx-5 mt-4 p-3.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-between transition-all animate-pop ';
+            if (type === 'success') {
+                box.className += 'bg-emerald-50 text-emerald-800 border border-emerald-200';
+            } else if (type === 'error') {
+                box.className += 'bg-rose-50 text-rose-800 border border-rose-200';
+            } else {
+                box.className += 'bg-teal-50 text-teal-800 border border-teal-200';
+            }
+            box.classList.remove('hidden');
+        }
+
+        function hideToast() {
+            document.getElementById('toast-box').classList.add('hidden');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Бастапқы жүктеу
+        updateCountBadges();
+    </script>
+</body>
+</html>
